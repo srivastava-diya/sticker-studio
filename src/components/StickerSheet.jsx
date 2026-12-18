@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { DEFS } from '../data/packs.js';
 import { peelView } from '../hooks/usePeel.js';
 
@@ -19,15 +19,27 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
   const glitter = finish === 'glitter';
   const look = LOOK[variant];
   const touch = variant !== 'desktop';
-  // Touch screens. A sheet that fits never scrolls, so any drag on a sticker peels it. A sheet too
-  // long to fit scrolls by an up/down swipe from the middle of a sticker, from a gap, the header or
-  // the scrollbar; a drag from a sticker's top or bottom edge, a corner, or any sideways drag peels.
-  // Scrolling is done here (the sheet blocks native panning so peels are never stolen), with a flick.
+  // Touch screens. A sheet that fits never scrolls, so any drag on a sticker peels it. On a sheet
+  // too long to fit, the middle of each sticker lets the browser scroll natively (touch-action
+  // pan-y; it sends pointercancel when it takes over) and only a sideways drag peels; the top and
+  // bottom edge strips (.pedge, touch-action none) always peel. The header and the bare parts of
+  // the sheet block native panning, so drags there are scrolled here, with a flick.
   const scroller = useRef(null);
   const dialog = useRef(null);
   const drag = useRef(null);
   const pending = useRef(null);
   const fling = useRef(0);
+  const [overflow, setOverflow] = useState(false);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!touch || !el) { return undefined; }
+    const read = () => setOverflow(el.scrollHeight > el.clientHeight + 1);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    if (el.firstElementChild) { ro.observe(el.firstElementChild); }
+    return () => ro.disconnect();
+  }, [touch, pack.id]);
   const stopFling = () => { cancelAnimationFrame(fling.current); fling.current = 0; };
   const startScroll = (id, y) => {
     stopFling();
@@ -42,20 +54,10 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
   const onPickDown = (e, k) => {
     if (!touch || e.pointerType === 'mouse') { peelApi.down(e, k, !touch); return; }
     stopFling();
-    const el = e.currentTarget;
-    const sc = scroller.current;
-    const r = el.getBoundingClientRect();
-    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    e.preventDefault();
-    // Touch adjustment can hand a touch in a gap to the nearest sticker: that one scrolls.
-    if (!inside) { startScroll(e.pointerId, e.clientY); return; }
-    const box = el.querySelector('.pbox').getBoundingClientRect();
-    const rel = (e.clientY - box.top) / box.height;
-    const scrolls = sc && sc.scrollHeight > sc.clientHeight + 1;
-    if (!scrolls || rel < 0.3 || rel > 0.7) { peelApi.down(e, k, false); return; }
-    // Middle of a sticker on a long sheet: wait to see which way the finger goes.
-    if (el.setPointerCapture) { el.setPointerCapture(e.pointerId); }
-    pending.current = { k: k, el: el, id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (!overflow || e.target.closest('.pedge')) { peelApi.down(e, k, false); return; }
+    // Middle of a sticker on a long sheet: the browser scrolls a vertical swipe (pointercancel);
+    // a sideways drag peels.
+    pending.current = { k: k, el: e.currentTarget, id: e.pointerId, x: e.clientX, y: e.clientY };
   };
   const onPickMove = (e, k) => {
     const p = pending.current;
@@ -64,7 +66,8 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
       const dy = e.clientY - p.y;
       if (Math.hypot(dx, dy) < 8) { return; }
       pending.current = null;
-      if (Math.abs(dy) > Math.abs(dx)) { startScroll(p.id, p.y); return; }
+      if (Math.abs(dy) > Math.abs(dx)) { return; }
+      if (p.el.setPointerCapture) { p.el.setPointerCapture(p.id); }
       peelApi.down({ currentTarget: p.el, clientX: p.x, clientY: p.y, pointerId: p.id, preventDefault: () => {} }, p.k, false);
     }
     peelApi.move(e, k);
@@ -134,8 +137,9 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
               const v = peelView(peel, k);
               const stuck = Math.round((184 - v.xf) * 10) / 10;
               return (
-                <button key={k} className="sheetpick" onClick={(e) => peelApi.key(e, k)} onPointerDown={(e) => onPickDown(e, k)} onPointerMove={(e) => onPickMove(e, k)} onPointerUp={(e) => onPickUp(e, k)} onPointerCancel={(e) => onPickUp(e, k)} aria-label={'Peel the ' + d.name.toLowerCase() + ' sticker'} style={{ color: fg, touchAction: 'none', zoom: pickZoom }}>
+                <button key={k} className="sheetpick" onClick={(e) => peelApi.key(e, k)} onPointerDown={(e) => onPickDown(e, k)} onPointerMove={(e) => onPickMove(e, k)} onPointerUp={(e) => onPickUp(e, k)} onPointerCancel={(e) => onPickUp(e, k)} aria-label={'Peel the ' + d.name.toLowerCase() + ' sticker'} style={{ color: fg, touchAction: overflow ? 'pan-y' : 'none', zoom: pickZoom }}>
                   <span className="pbox" style={{ position: 'relative', display: 'block', width: '130px', height: '130px' }}>
+                    {overflow && <><span className="pedge" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '30%', touchAction: 'none', zIndex: 1 }}></span><span className="pedge" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '30%', touchAction: 'none', zIndex: 1 }}></span></>}
                     {!isPeel && (
                       <>
                         <img src={d.src} alt="" draggable="false" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 2px 2px rgba(40,25,15,.25))', pointerEvents: 'none', opacity: peeledK === k ? 0.14 : 1, transition: 'opacity .25s ease' }} />
