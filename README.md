@@ -4,10 +4,7 @@ An aesthetic sticker simulation: pick an object, open a sticker pack, peel a sti
 
 ## Screenshots
 
-| | |
-|---|---|
-| ![Empty journal](docs/screenshots/1.png) | ![Sticker sheet mid-peel](docs/screenshots/2.png) |
-| ![Decorated MacBook](docs/screenshots/3.png) | ![Decorated photo album](docs/screenshots/4.png) |
+
 
 ## Features
 
@@ -19,10 +16,6 @@ An aesthetic sticker simulation: pick an object, open a sticker pack, peel a sti
 - Cursive writing on the journal, parchment and postcard; your own photo in the album.
 - ASMR peel, pop and stick sounds synthesised with Web Audio, with an on/off switch.
 - Download as PNG or JPG, or share.
-
-## Tech stack
-
-React 18 + Vite. No backend. PNG/JPG export uses [html-to-image](https://github.com/bubkoo/html-to-image) (MIT), loaded from `public/assets/lib`.
 
 ## Setup
 
