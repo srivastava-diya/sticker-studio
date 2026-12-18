@@ -1,15 +1,41 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import EnvelopeGrid from './EnvelopeGrid.jsx';
 import { EDIT_TOOLS, RedoIcon, UndoIcon } from './EditBar.jsx';
 import { DownIcon, ShareIcon } from './ExportBar.jsx';
 
 // Tablet and phone controls: the floating edit pill, the action buttons and the phone's tray.
 
-// Floating pill of edit tools over the bottom of the stage while a sticker is selected.
+// Floating pill of edit tools over the bottom of the stage while a sticker is selected; it moves to
+// the top of the stage whenever it would cover the selected sticker (or its handles).
 // Pressing it must not reach the stage, which would deselect the sticker.
+// The selected sticker's box on screen, its rotate and resize handles included.
+const selBox = () => {
+  const rot = document.querySelector('.stk .rot');
+  const stk = rot && rot.closest('.stk');
+  if (!stk) { return null; }
+  return [stk, rot, ...stk.querySelectorAll('.rsz')].map((el) => el.getBoundingClientRect())
+    .reduce((a, r) => ({ left: Math.min(a.left, r.left), right: Math.max(a.right, r.right), top: Math.min(a.top, r.top), bottom: Math.max(a.bottom, r.bottom) }));
+};
+
 export function EditPill({ act, btn }) {
+  const ref = useRef(null);
+  const [top, setTop] = useState(false);
+  useLayoutEffect(() => {
+    const pill = ref.current;
+    const stage = pill && pill.offsetParent;
+    const s = selBox();
+    if (!stage || !s) { return; }
+    const st = stage.getBoundingClientRect();
+    const r = pill.getBoundingClientRect();
+    const h = r.height + 8;
+    const hits = (y0, y1) => s.left < r.right && s.right > r.left && s.top < y1 && s.bottom > y0;
+    const coversBottom = hits(st.bottom - 14 - h, st.bottom);
+    const coversTop = hits(st.top, st.top + 14 + h);
+    const want = coversBottom && !coversTop;
+    if (want !== top) { setTop(want); }
+  });
   return (
-    <div role="group" aria-label="Edit selected sticker" className="nocap" onPointerDown={(e) => e.stopPropagation()} style={{ position: 'absolute', left: 0, right: 0, bottom: '14px', width: 'max-content', maxWidth: 'calc(100% - 16px)', boxSizing: 'border-box', margin: '0 auto', zIndex: 20, display: 'flex', alignItems: 'center', gap: '4px', padding: '6px', background: '#fffdf8', borderRadius: '26px', boxShadow: '0 10px 24px rgba(60,40,20,.2), 0 1px 0 #e6ddcd' }}>
+    <div role="group" aria-label="Edit selected sticker" ref={ref} className="nocap" onPointerDown={(e) => e.stopPropagation()} style={{ position: 'absolute', left: 0, right: 0, [top ? 'top' : 'bottom']: '14px', width: 'max-content', maxWidth: 'calc(100% - 16px)', boxSizing: 'border-box', margin: '0 auto', zIndex: 20, display: 'flex', alignItems: 'center', gap: '4px', padding: '6px', background: '#fffdf8', borderRadius: '26px', boxShadow: '0 10px 24px rgba(60,40,20,.2), 0 1px 0 #e6ddcd' }}>
       {EDIT_TOOLS.map(([k, label, icon]) => (
         <button key={k} className="tool" onClick={act[k]} aria-label={label} style={{ flex: "0 1 auto", width: btn + "px", minWidth: '30px', height: btn + 'px', padding: 0, borderRadius: '50%', borderColor: '#ece3d4' }}>{icon}</button>
       ))}
