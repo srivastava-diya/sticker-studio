@@ -297,13 +297,14 @@ export default function App() {
     setPeeledK(null);
   };
 
-  const carryDrop = (e) => {
-    const surf = e.currentTarget.closest('[data-root]').querySelector('[data-surface]');
+  // Stick the carried sticker at a screen point if that's on the object, else put it back.
+  const carryDropAt = (cx, cy, el) => {
+    const surf = el.closest('[data-root]').querySelector('[data-surface]');
     const r = surf ? surf.getBoundingClientRect() : null;
-    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+    if (r && cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) {
       uid.current += 1;
       z.current += 1;
-      const st = { id: 'n' + uid.current, kind: carrying, x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100, rot: Math.round(-12 + Math.random() * 24), z: z.current, s: 1, flip: false, finish: finish };
+      const st = { id: 'n' + uid.current, kind: carrying, x: ((cx - r.left) / r.width) * 100, y: ((cy - r.top) / r.height) * 100, rot: Math.round(-12 + Math.random() * 24), z: z.current, s: 1, flip: false, finish: finish };
       record();
       update(cur, (arr) => arr.concat([st]));
       asmr.stickSound();
@@ -313,6 +314,7 @@ export default function App() {
       setCarrying(null);
     }
   };
+  const carryDrop = (e) => carryDropAt(e.clientX, e.clientY, e.currentTarget);
 
   const pickPhoto = (e) => {
     const f = e.target.files && e.target.files[0];
@@ -370,6 +372,8 @@ export default function App() {
           touch={layout !== 'desktop'}
           onMove={(e) => setGhost(rootPos(e, scale))}
           onDrop={carryDrop}
+          onGhost={setGhost}
+          onDropAt={carryDropAt}
         />
       )}
     </>
@@ -401,7 +405,7 @@ export default function App() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? '10px' : '14px', flexGrow: 1, minHeight: 0 }}>
           <ObjectList variant={layout} current={cur} onPick={pickObject} />
           <Stage {...stageProps} room={room} touch>
-            {selItem && <EditPill act={editActions} btn={phone ? 40 : 44} />}
+            {selItem && !carrying && <EditPill act={editActions} btn={phone ? 40 : 44} />}
           </Stage>
           {phone
             ? <PhoneTray act={editActions} onOpen={openPack} onExport={exportImg} toast={toast} />

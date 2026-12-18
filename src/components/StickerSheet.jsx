@@ -170,13 +170,46 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
 }
 
 // The peeled sticker following the cursor until it is stuck on the object (or put back).
-export function CarriedSticker({ kind, glitter, gx, gy, size, objLower, touch, onMove, onDrop }) {
+// On tablet and phone there's no hover: drag anywhere to move the sticker (it keeps its distance from
+// your finger, so the finger doesn't hide it) and let go over the object to stick it there; a tap
+// still sticks it where you tap.
+export function CarriedSticker({ kind, glitter, gx, gy, size, objLower, touch, onMove, onDrop, onGhost, onDropAt }) {
   const d = DEFS[kind];
+  const tdrag = useRef(null);
+  const tDown = (e) => {
+    if (e.currentTarget.setPointerCapture) { e.currentTarget.setPointerCapture(e.pointerId); }
+    tdrag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, gx: gx, gy: gy, moved: false };
+  };
+  const tMove = (e) => {
+    const t = tdrag.current;
+    if (!t || t.id !== e.pointerId) { return; }
+    const dx = e.clientX - t.x;
+    const dy = e.clientY - t.y;
+    if (!t.moved && Math.hypot(dx, dy) < 8) { return; }
+    t.moved = true;
+    onGhost({ x: t.gx + dx, y: t.gy + dy });
+  };
+  const tUp = (e) => {
+    const t = tdrag.current;
+    if (!t || t.id !== e.pointerId) { return; }
+    tdrag.current = null;
+    const el = e.currentTarget;
+    if (!t.moved) { onDropAt(e.clientX, e.clientY, el); return; }
+    const root = el.closest('[data-root]').getBoundingClientRect();
+    onDropAt(root.left + t.gx + (e.clientX - t.x), root.top + t.gy + (e.clientY - t.y), el);
+  };
+  const tCancel = () => { tdrag.current = null; };
+  const handlers = touch
+    ? { onPointerDown: tDown, onPointerMove: tMove, onPointerUp: tUp, onPointerCancel: tCancel, style: { touchAction: 'none' } }
+    : { onPointerMove: onMove, onClick: onDrop };
+  const tip = touch
+    ? { bottom: 'calc(18px + env(safe-area-inset-bottom))', maxWidth: 'calc(100% - 32px)', boxSizing: 'border-box', textAlign: 'center', lineHeight: 1.5 }
+    : { top: '18px' };
   const mask = 'url(' + d.src + ')';
   const gsz = Math.round(size * 1.15);
   return (
-    <div className="carry" onPointerMove={onMove} onClick={onDrop} aria-label="Click on the object to stick your sticker" role="button">
-      <div style={{ position: 'absolute', top: '18px', left: '50%', transform: 'translateX(-50%)', background: '#3a2e24', color: '#fffdf8', fontSize: '11px', letterSpacing: '1px', padding: '9px 16px', borderRadius: '20px', boxShadow: '0 6px 16px rgba(0,0,0,.2)', pointerEvents: 'none' }}>{touch ? 'tap the ' + objLower + ' to stick it · tap outside to put it back' : 'click on the ' + objLower + ' to stick it · click outside to put it back'}</div>
+    <div className="carry" {...handlers} aria-label={(touch ? 'Drag or tap' : 'Click') + ' on the object to stick your sticker'} role="button">
+      <div style={{ position: 'absolute', ...tip, left: '50%', width: touch ? 'max-content' : undefined, transform: 'translateX(-50%)', background: '#3a2e24', color: '#fffdf8', fontSize: '11px', letterSpacing: '1px', padding: '9px 16px', borderRadius: '20px', boxShadow: '0 6px 16px rgba(0,0,0,.2)', pointerEvents: 'none' }}>{touch ? 'drag it onto the ' + objLower + ' or tap a spot · tap outside to put it back' : 'click on the ' + objLower + ' to stick it · click outside to put it back'}</div>
       <div className="ghost" style={{ position: 'absolute', left: gx + 'px', top: gy + 'px', width: gsz + 'px', height: gsz + 'px', transform: 'translate(-50%,-50%) rotate(-8deg)', pointerEvents: 'none', filter: 'drop-shadow(0 0.6px 0 rgba(60,40,20,.22)) drop-shadow(0 16px 14px rgba(40,25,15,.35))' }}>
         <img src={d.src} alt="" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />
         {glitter && <span className="glit" style={{ WebkitMaskImage: mask, maskImage: mask }}></span>}
