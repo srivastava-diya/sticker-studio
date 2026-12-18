@@ -9,9 +9,9 @@ import { DownIcon, ShareIcon } from './ExportBar.jsx';
 // Pressing it must not reach the stage, which would deselect the sticker.
 export function EditPill({ act, btn }) {
   return (
-    <div role="group" aria-label="Edit selected sticker" className="nocap" onPointerDown={(e) => e.stopPropagation()} style={{ position: 'absolute', left: '50%', bottom: '14px', transform: 'translateX(-50%)', zIndex: 20, display: 'flex', alignItems: 'center', gap: '4px', padding: '6px', background: '#fffdf8', borderRadius: '26px', boxShadow: '0 10px 24px rgba(60,40,20,.2), 0 1px 0 #e6ddcd' }}>
+    <div role="group" aria-label="Edit selected sticker" className="nocap" onPointerDown={(e) => e.stopPropagation()} style={{ position: 'absolute', left: 0, right: 0, bottom: '14px', width: 'max-content', maxWidth: 'calc(100% - 16px)', boxSizing: 'border-box', margin: '0 auto', zIndex: 20, display: 'flex', alignItems: 'center', gap: '4px', padding: '6px', background: '#fffdf8', borderRadius: '26px', boxShadow: '0 10px 24px rgba(60,40,20,.2), 0 1px 0 #e6ddcd' }}>
       {EDIT_TOOLS.map(([k, label, icon]) => (
-        <button key={k} className="tool" onClick={act[k]} aria-label={label} style={{ flex: `0 0 ${btn}px`, height: btn + 'px', borderRadius: '50%', borderColor: '#ece3d4' }}>{icon}</button>
+        <button key={k} className="tool" onClick={act[k]} aria-label={label} style={{ flex: "0 1 auto", width: btn + "px", minWidth: '30px', height: btn + 'px', padding: 0, borderRadius: '50%', borderColor: '#ece3d4' }}>{icon}</button>
       ))}
     </div>
   );

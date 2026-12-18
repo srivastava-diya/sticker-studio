@@ -23,9 +23,12 @@ export default function Stage({ obj, fit, room, touch, list, size, sel, dragging
     ? (box ? Math.round(Math.min(1.6, (box.w - room[0]) / (obj.fw || obj.w), (box.h - room[1]) / (obj.fh || obj.h)) * 1000) / 1000 : 0)
     : fit;
   const mobile = !!room;
+  // On tablet and phone the writing hint goes once you've stuck a sticker of your own here
+  // (new stickers get ids starting with 'n'; undo or reset brings the hint back).
+  const stuck = touch && list.some((p) => p.id[0] === 'n');
   return (
     <div ref={paper} className="paper" onPointerDown={onDeselect} style={{ flexGrow: 1, minWidth: 0, minHeight: mobile ? 0 : undefined, overflow: mobile ? 'hidden' : undefined, touchAction: mobile ? 'none' : undefined, borderRadius: '22px', boxShadow: '0 1px 0 #e6ddcd, 0 10px 30px rgba(90,70,40,.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-      {!!obj.ink && !ink.writing && !ink.text && (
+      {!!obj.ink && !ink.writing && !ink.text && !stuck && (
         <label htmlFor="ink-input" className="hint">
           <span style={{ fontFamily: "'Homemade Apple', cursive", fontSize: '17px', color: '#3a2e24', background: '#fffdf8', padding: '6px 14px 4px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(60,40,20,.14)' }}>{touch ? 'tap' : 'click'} to start writing</span>
           <svg width="90" height="70" viewBox="0 0 90 70" fill="none" stroke="#3a2e24" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginLeft: '60px' }}><path d="M6 4 C 20 30, 44 46, 78 58"></path><path d="M64 60 L 79 58 L 72 45"></path></svg>

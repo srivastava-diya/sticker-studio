@@ -33,7 +33,8 @@ export default function usePeel(asmr, onPop, scale) {
     popOff(k, g);
   };
 
-  const down = (e, k) => {
+  // tapPeels: false on tablet and phone, where only a drag peels (a tap just lets go).
+  const down = (e, k, tapPeels = true) => {
     e.preventDefault();
     const el = e.currentTarget;
     const box = el.querySelector('.pbox').getBoundingClientRect();
@@ -45,7 +46,7 @@ export default function usePeel(asmr, onPop, scale) {
     if (el.setPointerCapture) { el.setPointerCapture(e.pointerId); }
     asmr.peelStart();
     asmr.peelLevel(0.08);
-    drag.current = { k: k, th: th, sx: e.clientX, sy: e.clientY, ks: box.width / 130, ex: 65 * (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad))), moved: false, el: el };
+    drag.current = { k: k, th: th, sx: e.clientX, sy: e.clientY, ks: box.width / 130, ex: 65 * (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad))), moved: false, tap: tapPeels, el: el };
     setPeel({ k: k, th: th, p: 0.04 });
   };
 
@@ -84,7 +85,7 @@ export default function usePeel(asmr, onPop, scale) {
     const g = rootPos(e, scale);
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const from = pd.p || 0.04;
-    const toCarry = !pd.moved;
+    const toCarry = !pd.moved && pd.tap;
     if (reduce) {
       drag.current = null;
       if (toCarry) { popOff(k, g); } else { asmr.peelStop(); setPeel(null); }

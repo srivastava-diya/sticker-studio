@@ -40,7 +40,7 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
     const r = e.currentTarget.getBoundingClientRect();
     const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     if (touch && e.pointerType !== 'mouse' && !inside) { e.preventDefault(); startScroll(e); return; }
-    peelApi.down(e, k);
+    peelApi.down(e, k, !touch);
   };
   const onSheetMove = (e) => {
     const d = drag.current;
@@ -71,7 +71,7 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
           </button>
         </div>
         <p style={{ margin: 0, fontSize: '11px', letterSpacing: '.6px', color: fg, opacity: 0.75 }}>{touch
-          ? 'tap to peel, or drag any edge or corner to pull it off like a real sticker · then tap the ' + objLower + ' to stick it'
+          ? 'drag any edge or corner to pull it off like a real sticker · then tap the ' + objLower + ' to stick it'
           : 'tap to peel, or grab any edge or corner and pull it off like a real sticker · then stick it on the ' + objLower}</p>
         <div ref={scroller} className="sheetscroll" style={{ overflowY: 'auto', margin: '0 -8px', padding: '0 8px 4px', flex: touch ? '1 1 auto' : undefined, minHeight: touch ? 0 : undefined, overscrollBehavior: 'contain', touchAction: touch ? 'pan-y' : undefined }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${look.cols}, minmax(0, 1fr))`, gap: look.gap }}>
