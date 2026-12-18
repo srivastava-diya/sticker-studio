@@ -239,7 +239,7 @@ export const DEFS = {
   "goth24":{"name":"Moon perfume","src":"/assets/stickers/goth24.webp","r":1.11}
 };
 
-export const PACKS = [
+const PACK_LIST = [
   {"id":"pink","name":"coquette","kinds":["pink01","pink02","pink03","pink04","pink05","pink06","pink07","pink08","pink09","pink10","pink11","pink12","pink13","pink14","pink15"]},
   {"id":"kawaii","name":"kawaii","kinds":["kawaii01","kawaii02","kawaii03","kawaii04","kawaii05","kawaii06","kawaii07","kawaii08","kawaii09","kawaii10","kawaii11","kawaii12","kawaii13","kawaii14","kawaii15"]},
   {"id":"lilac","name":"lilac","kinds":["lilac01","lilac02","lilac03","lilac04","lilac05","lilac06","lilac07","lilac08","lilac09","lilac10","lilac11","lilac12","lilac13","lilac14","lilac15"]},
@@ -274,3 +274,9 @@ export const THEMES = {
   goth: { env: 'linear-gradient(160deg, #3b2f4a, #1d1724)', flap: '#5a4670', fg: '#e8dcf2', seal: '#a88bd0', font: "'Instrument Serif', serif", size: 17, paper: 'radial-gradient(ellipse at 30% 10%, rgba(168,139,208,.25), rgba(0,0,0,0) 50%), linear-gradient(160deg, #2c2338, #15111b)', title: 'whimsigoth', dark: true },
   y2k: { env: 'linear-gradient(160deg, #2a2a2e, #0f0f12)', flap: 'linear-gradient(160deg, #c9ccd6, #7c8090 50%, #e6e8ee)', fg: '#e9ecf4', seal: '#c9ccd6', font: "'DM Mono', monospace", size: 15, paper: 'radial-gradient(ellipse at 30% 20%, #2a2b33, #0d0d10)', title: 'y2k' }
 };
+
+// Packs in alphabetical order of their display name (baddie, cats, celestial, coquette, ...).
+export const PACKS = PACK_LIST.slice().sort((a, b) => THEMES[a.id].title.localeCompare(THEMES[b.id].title));
+
+// Line doodle (24 × 24 SVG path) drawn twice on each envelope, either side of the wax seal.
+export const ARTS = {"pink": "M12 11C9 7 4 7 5 11C6 14 10 13 12 11ZM12 11C15 7 20 7 19 11C18 14 14 13 12 11ZM11 12L8.5 19M13 12L15.5 19", "kawaii": "M12 3L14.6 8.6L20.6 9.2L16.1 13.2L17.4 19.2L12 16.4L6.6 19.2L7.9 13.2L3.4 9.2L9.4 8.6Z", "lilac": "M12 10C9 5 15 5 12 10ZM14 12C19 9 19 15 14 12ZM12 14C15 19 9 19 12 14ZM10 12C5 15 5 9 10 12ZM12 11.2A.8.8 0 1 1 11.99 11.2", "vintage": "M6 5H18V19H6ZM9 8.5H15V15.5H9Z", "cats": "M6 10L7 4.5L10.5 7.5H13.5L17 4.5L18 10C19 15 16 18.5 12 18.5C8 18.5 5 15 6 10ZM10 12.2V12.3M14 12.2V12.3M10.8 14.8Q12 16 13.2 14.8", "baddie": "M3 12C6 8 9 8 12 10C15 8 18 8 21 12C18 17 6 17 3 12ZM3 12H21", "y2k": "M12 3C13 9 15 11 21 12C15 13 13 15 12 21C11 15 9 13 3 12C9 11 11 9 12 3Z", "plants": "M5 19C5 10 11 5 19 5C19 13 14 19 5 19ZM5 19L14 10", "cozy": "M5 9H16V15C16 18 14 19 10.5 19C7 19 5 18 5 15ZM16 10.5H18C20 10.5 20 14.5 18 14.5H16M9 3.5C8 5 10 5.5 9 7M12.5 3.5C11.5 5 13.5 5.5 12.5 7", "celestial": "M15 4A8 8 0 1 0 20 15A6.5 6.5 0 1 1 15 4Z", "desiart": "M15 4C21 9 18 19 11 19C6 19 5 14 8 12C11 10 14 12 13 15M15 4C13 7 13 9 14 11", "bling": "M6 9L9 5H15L18 9L12 19ZM6 9H18M10 9L12 19L14 9", "mermaid": "M12 19C6 19 4 14 4 11C4 7 8 5 12 5C16 5 20 7 20 11C20 14 18 19 12 19ZM12 19V6M12 19L8 7M12 19L16 7M12 19L5.5 10M12 19L18.5 10", "fairy": "M4 12C4 6 20 6 20 12ZM9 12V17C9 19 15 19 15 17V12M8.5 9.5V9.6M13 8V8.1M16 10V10.1", "goth": "M12 9L13 7L14 9C17 7 20 8 21 11C19 10.5 18 11.5 18 13C16 12 14.5 12.5 13.5 15L12 13.5L10.5 15C9.5 12.5 8 12 6 13C6 11.5 5 10.5 3 11C4 8 7 7 10 9L11 7Z"};
