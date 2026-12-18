@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sticker studio</title>
+<script src="./support.js"></script>
+<script src="../assets/lib/html-to-image.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Homemade+Apple&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Homemade Apple';src:url(../assets/fonts/homemade-apple-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url(../assets/fonts/instrument-serif-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url(../assets/fonts/instrument-serif-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'DM Mono';src:url(../assets/fonts/dm-mono-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Mono';src:url(../assets/fonts/dm-mono-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Fredoka';src:url(../assets/fonts/fredoka-latin-500-normal.woff2) format('woff2');font-weight:500 600;font-style:normal;font-display:swap}
+body{margin:0}
+a{color:#7a6a5a}a:hover{color:#3a2e24}
+.paper{background-color:#fbf8f2;background-image:linear-gradient(#c9bca6 1.5px,transparent 1.5px),linear-gradient(90deg,#c9bca6 1.5px,transparent 1.5px),linear-gradient(#e0d6c4 1px,transparent 1px),linear-gradient(90deg,#e0d6c4 1px,transparent 1px);background-size:130px 130px,130px 130px,26px 26px,26px 26px;background-position:-1px -1px}
+.stk{position:absolute;padding:0;border:0;background:none;cursor:grab;touch-action:none;transition:transform .14s ease,filter .14s ease}
+.stk:active{cursor:grabbing}
+.stk:focus-visible,.tab:focus-visible,.pick:focus-visible,.btn:focus-visible{outline:2px solid #3a2e24;outline-offset:3px}
+.pick{transition:transform .12s ease}
+.pick:hover{transform:translateY(-2px) rotate(-3deg)}
+.hint{position:absolute;top:18px;left:22px;z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:text;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(4px,4px)}}
+.ink{position:absolute;box-sizing:border-box;z-index:0;margin:0;padding:0;border:0;background:transparent;resize:none;outline:none;cursor:text;font-family:'Homemade Apple',cursive;font-size:17px;line-height:34px;color:#2f3b66;overflow:hidden}
+.ink::placeholder{color:#a8b1c8}
+.ink:focus-visible{box-shadow:0 0 0 2px rgba(47,59,102,.18);border-radius:6px}
+.glit{position:absolute;inset:0;pointer-events:none;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+.glit{background:radial-gradient(circle,#fff 0 1px,transparent 1.6px) 0 0/9px 11px,radial-gradient(circle,rgba(255,250,220,.95) 0 .8px,transparent 1.4px) 4px 5px/13px 8px;mix-blend-mode:screen;animation:tw 1.6s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25}}
+.mini{height:28px;border-radius:9px;border:0;font-family:inherit;font-size:10px;letter-spacing:.4px;padding:0 2px;text-transform:lowercase;cursor:pointer}
+.tool{width:27px;height:34px;flex:1 1 0;min-width:0;border-radius:10px;border:1px solid #e3d8c6;background:#fffdf8;color:#3a2e24;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.tool:focus-visible,.mini:focus-visible{outline:2px solid #3a2e24;outline-offset:2px}
+.env{position:relative;height:66px;border:0;border-radius:10px;padding:0;cursor:pointer;overflow:hidden;box-shadow:0 2px 0 rgba(60,40,20,.08),0 6px 14px rgba(60,40,20,.1);transition:transform .15s ease}
+.env:hover{transform:translateY(-3px) rotate(-1deg)}
+.env:focus-visible,.closex:focus-visible{outline:2px solid #3a2e24;outline-offset:3px}
+.sheetpick{height:150px;border:0;background:none;padding:6px;cursor:grab;display:flex;align-items:center;justify-content:center;transition:transform .14s ease}
+.sheetpick:hover{transform:translateY(-3px) rotate(-3deg) scale(1.05)}
+.sheetpick:focus-visible{outline:2px dashed currentColor;outline-offset:2px;border-radius:12px}
+.sheetscroll{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(120,100,90,.45) transparent;transform:translateZ(0)}
+.sheetscroll::-webkit-scrollbar{width:6px}
+.sheetscroll::-webkit-scrollbar-track{background:transparent}
+.sheetscroll::-webkit-scrollbar-thumb{background:rgba(120,100,90,.45);border-radius:6px}
+.sheetin{animation:slidein .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes slidein{from{transform:translateY(40px);opacity:0}}
+.rot{position:absolute;left:50%;top:-44px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fffdf8;box-shadow:0 2px 6px rgba(40,25,15,.3),0 0 0 1.5px rgba(58,46,36,.5);display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
+.rot:active{cursor:grabbing}
+.veil.closing{pointer-events:none;animation:veilout .35s ease .65s forwards}
+.veil.closing .sheetin{animation:sheetout .38s cubic-bezier(.4,0,.6,1) .62s forwards}
+@keyframes veilout{to{opacity:0}}
+@keyframes sheetout{to{transform:translateY(36px) scale(.97);opacity:0}}
+.ghost{animation:lift .55s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes lift{0%{transform:translate(-50%,-50%) rotate(0deg) scale(.9)}55%{transform:translate(-50%,-50%) rotate(-11deg) scale(1.14)}100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
+.savebtn{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 13px;border-radius:16px;border:1px solid #cdbfa8;background:rgba(255,253,248,.92);color:#3a2e24;font-family:inherit;font-size:11px;letter-spacing:.8px;text-transform:lowercase;cursor:pointer;box-shadow:0 2px 6px rgba(60,40,20,.08)}
+.savebtn.dark{background:#3a2e24;border-color:#3a2e24;color:#fbf6ec}
+.savebtn:focus-visible{outline:2px solid #3a2e24;outline-offset:2px}
+.tl{display:block;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(60,40,20,.28));transition:transform .2s ease}
+.tl:hover{transform:translateY(-4px) rotate(0deg) scale(1.08)!important}
+.asmr{height:32px;display:inline-flex;align-items:center;gap:9px;padding:0 8px 0 12px;border-radius:16px;border:1px solid #cdbfa8;background:#fffdf8;color:#3a2e24;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(60,40,20,.08)}
+.asmr:focus-visible{outline:2px solid #3a2e24;outline-offset:2px}
+.bar{display:block;border-radius:1px;background:#b9ab98;transform-origin:bottom}
+.bar.on{background:#3a2e24;animation:eq 1s ease-in-out infinite}
+@keyframes eq{50%{transform:scaleY(.4)}}
+.carry{position:absolute;inset:0;z-index:60;cursor:crosshair}
+@media (prefers-reduced-motion: reduce){.bar.on{animation:none}.tl{transition:none}.ghost,.veil.closing,.veil.closing .sheetin{animation:none}.env,.sheetpick{transition:none}.env:hover,.sheetpick:hover{transform:none}.sheetin{animation:none}.glit{animation:none}.hint{animation:none}.stk,.pick{transition:none}.pick:hover{transform:none}}
+</style>
+</helmet>
+<div data-root tabindex="-1" onKeyDown="{{onKey}}" style="outline: none; position: relative; width: 1200px; height: 840px; box-sizing: border-box; padding: 48px 56px; background: #f7f1e6; font-family: 'DM Mono', ui-monospace, monospace; color: #3a2e24; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h1 aria-label="sticker studio" style="margin: 0; height: 70px; display: flex; align-items: center; gap: 2px"><img class="tl" src="../assets/letters/t00.webp" alt="" style="width: 54px; height: 66px; transform: translateY(2px) rotate(-7deg);"><img class="tl" src="../assets/letters/n_T.webp" alt="" style="width: 53px; height: 66px; transform: translateY(-3px) rotate(4deg);"><img class="tl" src="../assets/letters/t02.webp" alt="" style="width: 51px; height: 66px; transform: translateY(1px) rotate(-3deg);"><img class="tl" src="../assets/letters/n_c.webp" alt="" style="width: 46px; height: 54px; transform: translateY(4px) rotate(6deg);"><img class="tl" src="../assets/letters/c_K.webp" alt="" style="width: 56px; height: 66px; transform: translateY(3px) rotate(-5deg);"><img class="tl" src="../assets/letters/n_E.webp" alt="" style="width: 51px; height: 66px; transform: translateY(-1px) rotate(3deg);"><img class="tl" src="../assets/letters/t06.webp" alt="" style="width: 54px; height: 66px; transform: translateY(2px) rotate(-6deg);"><img class="tl" src="../assets/letters/n_s.webp" alt="" style="width: 48px; height: 54px; transform: translateY(5px) rotate(5deg); margin-left: 22px;"><img class="tl" src="../assets/letters/t08.webp" alt="" style="width: 50px; height: 66px; transform: translateY(3px) rotate(-4deg);"><img class="tl" src="../assets/letters/t09.webp" alt="" style="width: 71px; height: 66px; transform: translateY(-1px) rotate(3deg);"><img class="tl" src="../assets/letters/t10.webp" alt="" style="width: 62px; height: 66px; transform: translateY(1px) rotate(-6deg);"><img class="tl" src="../assets/letters/n_i.webp" alt="" style="width: 23px; height: 66px; transform: translateY(-3px) rotate(4deg);"><img class="tl" src="../assets/letters/n_O.webp" alt="" style="width: 55px; height: 66px; transform: translateY(2px) rotate(-3deg);"></h1>
+      <p style="margin: 0; font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; color: #6b5d4f">pick an object · open a pack · peel a sticker · stick it anywhere</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <p style="margin: 0; font-size: 13px; letter-spacing: 1px; color: #6b5d4f; white-space: nowrap">{{countLabel}}</p>
+      <button class="asmr" onClick="{{toggleSound}}" role="switch" aria-checked="{{soundPressed}}" aria-label="ASMR sound">
+        <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 2px; height: 12px">
+          <span class="{{barCls}}" style="width: 2px; height: 5px; animation-delay: 0s"></span>
+          <span class="{{barCls}}" style="width: 2px; height: 11px; animation-delay: .15s"></span>
+          <span class="{{barCls}}" style="width: 2px; height: 7px; animation-delay: .3s"></span>
+          <span class="{{barCls}}" style="width: 2px; height: 9px; animation-delay: .45s"></span>
+        </span>
+        <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 16px; letter-spacing: .2px; line-height: 1">asmr</span>
+        <span aria-hidden="true" style="position: relative; width: 28px; height: 16px; border-radius: 8px; background: {{trackBg}}; transition: background .2s ease">
+          <span style="position: absolute; top: 2px; left: {{knobX}}px; width: 12px; height: 12px; border-radius: 50%; background: #fffdf8; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s ease"></span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 24px; flex-grow: 1; min-height: 0">
+    <nav aria-label="Objects" style="width: 112px; flex-shrink: 0; display: flex; flex-direction: column; gap: 5px">
+      <sc-for list="{{objects}}" as="o" hint-placeholder-count="16">
+        <button class="tab" onClick="{{o.pick}}" aria-pressed="{{o.selected}}" style="height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid {{o.border}}; background: {{o.tabBg}}; color: {{o.tabFg}}; font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 14px; line-height: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer">{{o.name}}</button>
+      </sc-for>
+    </nav>
+
+    <div class="paper" onPointerDown="{{deselect}}" style="flex-grow: 1; min-width: 0; border-radius: 22px; box-shadow: 0 1px 0 #e6ddcd, 0 10px 30px rgba(90,70,40,.08); display: flex; align-items: center; justify-content: center; position: relative">
+      <sc-if value="{{showHint}}" hint-placeholder-val="{{ false }}">
+        <label for="ink-input" class="hint">
+          <span style="font-family: 'Homemade Apple', cursive; font-size: 17px; color: #3a2e24; background: #fffdf8; padding: 6px 14px 4px; border-radius: 12px; box-shadow: 0 2px 8px rgba(60,40,20,.14)">click to start writing</span>
+          <svg width="90" height="70" viewBox="0 0 90 70" fill="none" stroke="#3a2e24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: 60px"><path d="M6 4 C 20 30, 44 46, 78 58"></path><path d="M64 60 L 79 58 L 72 45"></path></svg>
+        </label>
+      </sc-if>
+      <sc-if value="{{showPhotoHint}}" hint-placeholder-val="{{ false }}">
+        <label for="photo-input" class="hint" style="top: auto; bottom: 14px; left: 18px; flex-direction: row; align-items: flex-end; gap: 4px; cursor: pointer">
+          <span style="font-family: 'Homemade Apple', cursive; font-size: 16px; color: #3a2e24; background: #fffdf8; padding: 6px 14px 4px; border-radius: 12px; box-shadow: 0 2px 8px rgba(60,40,20,.14); white-space: nowrap">add a photo</span>
+          <svg width="56" height="46" viewBox="0 0 56 46" fill="none" stroke="#3a2e24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-bottom: 14px"><path d="M4 40 C 20 38, 36 30, 50 8"></path><path d="M39 10 L 51 7 L 52 19"></path></svg>
+        </label>
+      </sc-if>
+      <div style="display: flex; flex-direction: column; align-items: center; transform: scale({{fit}}); transform-origin: center center">
+        <sc-if value="{{isTrunk}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="width: 130px; height: 24px; box-sizing: border-box; border: 8px solid #b8893a; border-bottom: 0; border-radius: 14px 14px 0 0; box-shadow: inset 0 2px 0 #e9c873"></div>
+        </sc-if>
+        <sc-if value="{{isTote}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="width: 360px; display: flex; justify-content: space-between; margin-bottom: -6px">
+            <div style="width: 120px; height: 90px; box-sizing: border-box; border: 9px solid #d4b98d; border-bottom: 0; border-radius: 70px 70px 0 0; box-shadow: inset 0 2px 0 rgba(255,255,255,.4)"></div>
+            <div style="width: 120px; height: 90px; box-sizing: border-box; border: 9px solid #d4b98d; border-bottom: 0; border-radius: 70px 70px 0 0; box-shadow: inset 0 2px 0 rgba(255,255,255,.4)"></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{isJar}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="width: 280px; height: 40px; border-radius: 18px 18px 6px 6px; background: repeating-linear-gradient(90deg, rgba(214,72,80,.55) 0 10px, rgba(0,0,0,0) 10px 20px), repeating-linear-gradient(0deg, rgba(214,72,80,.55) 0 10px, rgba(0,0,0,0) 10px 20px), #fbf1ee; box-shadow: 0 3px 4px rgba(0,0,0,.15)"></div>
+          <div aria-hidden="true" style="width: 236px; height: 8px; margin-top: -2px; background: linear-gradient(90deg, #b48a52, #dcbc84 40%, #b48a52); border-radius: 4px"></div>
+        </sc-if>
+        <sc-if value="{{isSuitcase}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="width: 120px; height: 26px; box-sizing: border-box; border: 9px solid #b98c82; border-bottom: 0; border-radius: 16px 16px 0 0"></div>
+        </sc-if>
+
+        <div style="display: flex; align-items: center; filter: drop-shadow(0 20px 18px rgba(60,40,20,.22)) drop-shadow(0 3px 3px rgba(60,40,20,.18))">
+        <sc-if value="{{isNotebook}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="position: relative; z-index: 2; width: 36px; height: 440px; margin-right: -24px; box-sizing: border-box; padding: 22px 0; display: flex; flex-direction: column; justify-content: space-between">
+            <sc-for list="{{rings}}" as="ring" hint-placeholder-count="11">
+              <div style="width: 36px; height: 12px; border-radius: 7px; background: linear-gradient(180deg, #fbfbfc 0%, #c9ccd2 40%, #8b9098 75%, #5f636a 100%); box-shadow: 0 2px 2px rgba(40,30,20,.35), inset 0 1px 0 rgba(255,255,255,.9); transform: rotate(-9deg)"></div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div data-surface style="position: relative; overflow: hidden; width: {{obj.w}}px; height: {{obj.h}}px; border-radius: {{obj.r}}; background: {{obj.bg}}; clip-path: {{obj.clip}}">
+          <sc-if value="{{isWritable}}" hint-placeholder-val="{{ false }}">
+            <textarea id="ink-input" class="ink" aria-label="{{ink.label}}" placeholder="{{ink.placeholder}}" value="{{inkText}}" onChange="{{writeInk}}" onFocus="{{inkFocus}}" onBlur="{{inkBlur}}" spellcheck="false" style="top: {{ink.top}}px; left: {{ink.left}}px; width: {{ink.w}}px; height: {{ink.h}}px; color: {{ink.color}}"></textarea>
+          </sc-if>
+          <sc-if value="{{isAlbum}}" hint-placeholder-val="{{ false }}">
+            <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; z-index: 0">
+              <div style="position: absolute; top: 38px; left: 50%; width: 262px; margin-left: -131px; box-sizing: border-box; padding: 14px 14px 18px; background: linear-gradient(170deg, #f6eedd, #e9dcc2); box-shadow: 0 6px 12px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.4); transform: rotate(-3deg)">
+                <div style="position: relative; width: 234px; height: 250px; overflow: hidden; background: linear-gradient(180deg, #f9c6cf 0%, #fbd9c4 55%, #fde8c8 100%)">
+                  <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{ false }}">
+                    <img src="{{photoSrc}}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: sepia(.28) contrast(.94) saturate(.9)">
+                  </sc-if>
+                  <sc-if value="{{noPhoto}}" hint-placeholder-val="{{ true }}">
+                    <div style="position: absolute; top: 46px; left: 50%; margin-left: -34px; width: 68px; height: 68px; border-radius: 50%; background: radial-gradient(circle at 40% 38%, #fff6c9, #ffd27a 60%, #f7b267)"></div>
+                    <div style="position: absolute; top: 34px; left: 22px; width: 58px; height: 18px; border-radius: 12px; background: #fff7f2; box-shadow: 16px -8px 0 -2px #fff7f2"></div>
+                    <div style="position: absolute; top: 74px; right: 18px; width: 50px; height: 16px; border-radius: 10px; background: #fff7f2; box-shadow: -14px -7px 0 -2px #fff7f2"></div>
+                    <div style="position: absolute; bottom: -70px; left: -40px; width: 220px; height: 150px; border-radius: 50%; background: #a8c8a0"></div>
+                    <div style="position: absolute; bottom: -80px; right: -50px; width: 240px; height: 150px; border-radius: 50%; background: #8db58a"></div>
+                    <div style="position: absolute; bottom: 30px; left: 64px; width: 34px; height: 26px; background: #f4a7b9"></div>
+                    <div style="position: absolute; bottom: 56px; left: 60px; width: 0; height: 0; border-left: 21px solid transparent; border-right: 21px solid transparent; border-bottom: 18px solid #c96f7e"></div>
+                    <div style="position: absolute; bottom: 30px; left: 76px; width: 10px; height: 14px; background: #8a5a4a"></div>
+                    <div style="position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(90,50,20,.22)); mix-blend-mode: multiply"></div>
+                  </sc-if>
+                </div>
+                <div style="position: absolute; top: -7px; left: -7px; width: 30px; height: 30px; background: linear-gradient(135deg, #e9d4a0, #b8975a); clip-path: polygon(0 0, 100% 0, 0 100%)"></div>
+                <div style="position: absolute; top: -7px; right: -7px; width: 30px; height: 30px; background: linear-gradient(225deg, #e9d4a0, #b8975a); clip-path: polygon(0 0, 100% 0, 100% 100%)"></div>
+                <div style="position: absolute; bottom: -7px; left: -7px; width: 30px; height: 30px; background: linear-gradient(45deg, #e9d4a0, #b8975a); clip-path: polygon(0 0, 0 100%, 100% 100%)"></div>
+                <div style="position: absolute; bottom: -7px; right: -7px; width: 30px; height: 30px; background: linear-gradient(315deg, #e9d4a0, #b8975a); clip-path: polygon(100% 0, 100% 100%, 0 100%)"></div>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{isNotebook}}" hint-placeholder-val="{{ false }}">
+            <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; z-index: 0">
+                <div style="position: absolute; top: 14px; bottom: 14px; left: 40px; right: 14px; border: 1.5px dashed rgba(250,244,230,.55); border-radius: 10px"></div>
+                <div style="position: absolute; top: 92px; left: 50%; margin-left: 10px; transform: translateX(-50%); width: 176px; box-sizing: border-box; padding: 14px 10px 12px; background: linear-gradient(180deg, #fbf6ea, #efe5d1); border-radius: 6px; box-shadow: 0 2px 4px rgba(30,40,25,.3), inset 0 0 0 3px #fbf6ea, inset 0 0 0 4px #c9a55c; text-align: center">
+                  <p style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 34px; line-height: 1; color: #3f4c3c">notes</p>
+                  <p style="margin: 6px 0 0; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2.4px; color: #8a7a5e">VOL. 07 · 2026</p>
+                </div>
+            </div>
+          </sc-if>
+          <sc-for list="{{placed}}" as="p" hint-placeholder-count="3">
+            <button class="stk" aria-label="{{p.label}}" onPointerDown="{{p.down}}" onPointerMove="{{p.move}}" onPointerUp="{{p.up}}" onPointerCancel="{{p.up}}" onDoubleClick="{{p.remove}}" style="left: {{p.x}}%; top: {{p.y}}%; width: {{p.w}}px; height: {{p.h}}px; z-index: {{p.z}}; transform: translate(-50%,-50%) rotate({{p.rot}}deg) scale({{p.sx}}, {{p.sy}}); filter: {{p.filter}}; transition: {{p.trans}}; outline: {{p.ring}}; outline-offset: 6px">
+              <img src="{{p.src}}" alt="" draggable="false" style="display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none">
+              <sc-if value="{{p.isSel}}" hint-placeholder-val="{{ false }}">
+                <span aria-hidden="true" style="position: absolute; left: 50%; top: -30px; width: 1.5px; height: 22px; margin-left: -.75px; background: rgba(58,46,36,.55); pointer-events: none"></span>
+                <span class="rot" aria-hidden="true" onPointerDown="{{p.rotDown}}" onPointerMove="{{p.rotMove}}" onPointerUp="{{p.rotUp}}" onPointerCancel="{{p.rotUp}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3a2e24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v5h-5"></path></svg></span>
+              </sc-if>
+              <sc-if value="{{p.glitter}}" hint-placeholder-val="{{ false }}">
+                <span class="glit" style="-webkit-mask-image: {{p.mask}}; mask-image: {{p.mask}}"></span>
+              </sc-if>
+            </button>
+          </sc-for>
+
+          <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; z-index: 8000; border-radius: inherit; background: {{obj.shade}}; box-shadow: {{obj.edge}}"></div>
+          <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; z-index: 9000">
+            <sc-if value="{{isTablet}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 20px; left: 20px; width: 70px; height: 70px; border-radius: 22px; background: linear-gradient(145deg, #555a62, #3c4047); box-shadow: 0 3px 5px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.3)">
+                <div style="position: absolute; top: 9px; left: 9px; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, rgba(255,255,255,.55) 0 7%, transparent 8%), radial-gradient(circle, #0c0e18 0 30%, #262a40 31% 46%, #0a0b10 47% 64%, #34363f 65% 100%); box-shadow: 0 1px 2px rgba(0,0,0,.5), inset 0 0 0 1.5px #5b5e66"></div>
+                <div style="position: absolute; bottom: 10px; right: 10px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #1b1c22 0 55%, #2c2e35 56%); box-shadow: inset 0 0 0 1.5px #55585f"></div>
+                <div style="position: absolute; top: 12px; right: 12px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff4cf, #e2c98c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2)"></div>
+                <div style="position: absolute; bottom: 15px; left: 18px; width: 4px; height: 4px; border-radius: 50%; background: #1c1e23"></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{isPhone}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 16px; left: 16px; width: 104px; height: 104px; border-radius: 30px; background: linear-gradient(150deg, rgba(255,255,255,.55), rgba(220,208,250,.35)); box-shadow: 0 3px 6px rgba(70,50,130,.25), inset 0 1px 0 rgba(255,255,255,.8), inset 0 0 0 1px rgba(255,255,255,.5)">
+                <div style="position: absolute; top: 9px; left: 9px; width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, rgba(255,255,255,.6) 0 6%, transparent 7%), radial-gradient(circle, #0b0d18 0 28%, #252a44 29% 44%, #090a10 45% 62%, #3a3746 63% 100%); box-shadow: 0 2px 4px rgba(40,20,80,.45), inset 0 0 0 2px #6d6880"></div>
+                <div style="position: absolute; bottom: 9px; right: 9px; width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, rgba(255,255,255,.6) 0 6%, transparent 7%), radial-gradient(circle, #0b0d18 0 28%, #252a44 29% 44%, #090a10 45% 62%, #3a3746 63% 100%); box-shadow: 0 2px 4px rgba(40,20,80,.45), inset 0 0 0 2px #6d6880"></div>
+                <div style="position: absolute; top: 20px; right: 20px; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle, #fff7d6, #e8d08f); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15)"></div>
+                <div style="position: absolute; bottom: 26px; left: 26px; width: 5px; height: 5px; border-radius: 50%; background: #4c4660"></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{isNotebook}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 22px; bottom: 22px; left: 14px; display: flex; flex-direction: column; justify-content: space-between">
+                <sc-for list="{{rings}}" as="ring" hint-placeholder-count="11">
+                  <div style="width: 12px; height: 12px; border-radius: 50%; background: #3f4c3c; box-shadow: inset 0 2px 1px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.25)"></div>
+                </sc-for>
+              </div>
+              <div style="position: absolute; top: 0; right: 0; width: 34px; height: 34px; border-radius: 0 16px 0 0; background: linear-gradient(135deg, #f3dc9a, #c9a55c 55%, #9c7a36); clip-path: polygon(0 0, 100% 0, 100% 100%)"></div>
+              <div style="position: absolute; bottom: 0; right: 0; width: 34px; height: 34px; border-radius: 0 0 16px 0; background: linear-gradient(45deg, #9c7a36, #c9a55c 45%, #f3dc9a); clip-path: polygon(100% 0, 100% 100%, 0 100%)"></div>
+              <div style="position: absolute; top: 0; bottom: 0; right: 46px; width: 10px; background: linear-gradient(90deg, #5e2a2f, #8e4549 45%, #6a3035); box-shadow: 1px 0 3px rgba(0,0,0,.3)"></div>
+            </sc-if>
+            <sc-if value="{{isSuitcase}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; left: 0; right: 0; top: 50%; height: 6px; background: #c99d93"></div>
+            </sc-if>
+            <sc-if value="{{isPouch}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 14px; border: 1.5px dashed rgba(255,255,255,.65); border-radius: 30px"></div>
+              <div style="position: absolute; top: 28px; left: 34px; right: 34px; height: 14px; border-radius: 3px; background: repeating-linear-gradient(90deg, #e4e4ea 0 4px, #9b9ba6 4px 6px); box-shadow: 0 1px 2px rgba(0,0,0,.25)"></div>
+              <div style="position: absolute; top: 22px; right: 46px; width: 18px; height: 40px; border-radius: 4px 4px 9px 9px; background: linear-gradient(90deg, #8f8f99, #f2f2f6 45%, #9d9da8); box-shadow: 0 2px 3px rgba(0,0,0,.3)"></div>
+              <div style="position: absolute; top: 58px; right: 47px; width: 16px; height: 16px; border-radius: 50%; border: 3px solid #c3c3cc; box-sizing: border-box"></div>
+            </sc-if>
+            <sc-if value="{{isMirror}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 51px; border-radius: 50%; border: 3px solid #d8b763; box-shadow: 0 0 0 2px rgba(0,0,0,.18), inset 0 0 22px rgba(40,50,90,.25)"></div>
+              <div style="position: absolute; inset: 2px; border-radius: 50%; border: 3px solid #d8b763"></div>
+              <sc-for list="{{mirrorStars}}" as="st" hint-placeholder-count="14">
+                <div style="position: absolute; left: {{st.x}}px; top: {{st.y}}px; width: {{st.s}}px; height: {{st.s}}px; margin: -{{st.h}}px 0 0 -{{st.h}}px; background: #f3d98a; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%)"></div>
+              </sc-for>
+              <div style="position: absolute; top: 8px; left: 50%; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; box-shadow: 9px -2px 0 0 #f3d98a; transform: rotate(-20deg)"></div>
+            </sc-if>
+            <sc-if value="{{isCork}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 46px; left: 70px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd1dc, #e2557a 60%, #a8304f); box-shadow: 2px 4px 3px rgba(0,0,0,.35)"></div>
+              <div style="position: absolute; top: 60px; right: 90px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d4ecff, #4f8fd6 60%, #2b5d9a); box-shadow: 2px 4px 3px rgba(0,0,0,.35)"></div>
+              <div style="position: absolute; bottom: 54px; left: 50%; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #f0b429 60%, #b07c10); box-shadow: 2px 4px 3px rgba(0,0,0,.35)"></div>
+            </sc-if>
+            <sc-if value="{{isTrunk}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 22px; border: 3px solid #f2c14e; border-radius: 8px"></div>
+              <div style="position: absolute; inset: 32px; border: 2px dotted #f6e3b0; border-radius: 6px"></div>
+              <sc-for list="{{marigolds}}" as="m" hint-placeholder-count="6">
+                <div style="position: absolute; left: {{m.x}}px; top: {{m.y}}px; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: radial-gradient(circle, #ffd54a 0 28%, #f39c34 30% 62%, #e07a1f 64%); box-shadow: 0 1px 2px rgba(0,0,0,.3)"></div>
+              </sc-for>
+              <div style="position: absolute; left: 0; right: 0; top: 112px; height: 12px; background: linear-gradient(180deg, #c9cdd2, #8c9198); box-shadow: 0 2px 3px rgba(0,0,0,.25)"></div>
+              <div style="position: absolute; top: 92px; left: 50%; width: 48px; height: 60px; margin-left: -24px; border-radius: 6px; background: linear-gradient(160deg, #f0d27a, #b8893a); box-shadow: 0 2px 4px rgba(0,0,0,.35)">
+                <div style="position: absolute; top: 22px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #3a2a14"></div>
+                <div style="position: absolute; top: 30px; left: 50%; width: 4px; height: 12px; margin-left: -2px; background: #3a2a14"></div>
+              </div>
+              <div style="position: absolute; top: 0; left: 0; width: 30px; height: 30px; background: linear-gradient(135deg, #f0d27a, #b8893a); clip-path: polygon(0 0, 100% 0, 100% 30%, 30% 30%, 30% 100%, 0 100%)"></div>
+              <div style="position: absolute; top: 0; right: 0; width: 30px; height: 30px; background: linear-gradient(225deg, #f0d27a, #b8893a); clip-path: polygon(0 0, 100% 0, 100% 100%, 70% 100%, 70% 30%, 0 30%)"></div>
+              <div style="position: absolute; bottom: 0; left: 0; width: 30px; height: 30px; background: linear-gradient(45deg, #f0d27a, #b8893a); clip-path: polygon(0 0, 30% 0, 30% 70%, 100% 70%, 100% 100%, 0 100%)"></div>
+              <div style="position: absolute; bottom: 0; right: 0; width: 30px; height: 30px; background: linear-gradient(315deg, #f0d27a, #b8893a); clip-path: polygon(70% 0, 100% 0, 100% 100%, 0 100%, 0 70%, 70% 70%)"></div>
+            </sc-if>
+            <sc-if value="{{isPassport}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 0; bottom: 0; left: 16px; border-left: 1.5px dashed rgba(217,184,106,.55)"></div>
+              <p style="position: absolute; top: 72px; left: 0; right: 0; margin: 0; text-align: center; font-family: 'Instrument Serif', Georgia, serif; font-size: 26px; letter-spacing: 7px; color: #d9b86a; text-shadow: 0 1px 0 rgba(0,0,0,.35)">PASSPORT</p>
+              <div style="position: absolute; top: 150px; left: 50%; width: 96px; height: 96px; margin-left: -48px; border-radius: 50%; border: 2px solid #d9b86a; box-sizing: border-box">
+                <div style="position: absolute; inset: -2px 22px; border-radius: 50%; border: 2px solid #d9b86a"></div>
+                <div style="position: absolute; left: -2px; right: -2px; top: 45px; height: 2px; background: #d9b86a"></div>
+                <div style="position: absolute; left: 6px; right: 6px; top: 22px; height: 2px; background: #d9b86a"></div>
+                <div style="position: absolute; left: 6px; right: 6px; bottom: 22px; height: 2px; background: #d9b86a"></div>
+              </div>
+              <p style="position: absolute; bottom: 64px; left: 0; right: 0; margin: 0; text-align: center; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 4px; color: #d9b86a">TRAVEL · DIARY</p>
+            </sc-if>
+            <sc-if value="{{isTote}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; left: 0; right: 0; top: 0; height: 30px; background: rgba(0,0,0,.07); border-bottom: 1.5px dashed rgba(255,255,255,.7)"></div>
+            </sc-if>
+            <sc-if value="{{isJar}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; left: 22px; right: 22px; top: 18px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.7)"></div>
+              <div style="position: absolute; left: 26px; right: 26px; top: 32px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.55)"></div>
+              <div style="position: absolute; left: 34px; top: 70px; width: 14px; bottom: 60px; border-radius: 8px; background: rgba(255,255,255,.55)"></div>
+              <div style="position: absolute; left: 58px; top: 90px; width: 5px; bottom: 120px; border-radius: 4px; background: rgba(255,255,255,.4)"></div>
+            </sc-if>
+            <sc-if value="{{isPostcard}}" hint-placeholder-val="{{ false }}">
+              <p style="position: absolute; top: 18px; left: 0; right: 0; margin: 0; text-align: center; font-family: 'Instrument Serif', Georgia, serif; font-size: 22px; letter-spacing: 8px; color: #7d6748">POST CARD</p>
+              <div style="position: absolute; left: 50%; top: 64px; bottom: 30px; width: 1.5px; background: #b59c74"></div>
+              <div style="position: absolute; top: 56px; right: 26px; width: 74px; height: 88px; box-sizing: border-box; background: #f6ecd6; padding: 6px; border: 3px dotted #d9c6a0; transform: rotate(3deg); box-shadow: 0 1px 2px rgba(90,60,20,.25)">
+                <div style="width: 100%; height: 100%; background: linear-gradient(160deg, #f0b48a 0 40%, rgba(0,0,0,0) 40%), linear-gradient(200deg, #6f9a8b 0 58%, #c96f5a 58%); position: relative">
+                  <div style="position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-family: 'Instrument Serif', Georgia, serif; font-size: 13px; color: #fff">5c</div>
+                </div>
+              </div>
+              <div style="position: absolute; top: 72px; right: 84px; width: 66px; height: 66px; border-radius: 50%; border: 2px solid rgba(70,50,40,.45)"></div>
+              <div style="position: absolute; top: 88px; right: 150px; width: 84px; height: 34px; background: repeating-linear-gradient(180deg, rgba(70,50,40,.4) 0 2px, rgba(0,0,0,0) 2px 11px)"></div>
+              <div style="position: absolute; left: 55%; right: 26px; top: 196px; height: 1.5px; background: #b59c74"></div>
+              <div style="position: absolute; left: 55%; right: 26px; top: 236px; height: 1.5px; background: #b59c74"></div>
+              <div style="position: absolute; left: 55%; right: 26px; top: 276px; height: 1.5px; background: #b59c74"></div>
+            </sc-if>
+            <sc-if value="{{isJournal}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 0; bottom: 0; left: 56px; width: 1.5px; background: #e8a4a4"></div>
+              <div style="position: absolute; top: -6px; left: 34px; width: 110px; height: 30px; background: repeating-linear-gradient(45deg, rgba(255,180,200,.78) 0 8px, rgba(255,214,226,.78) 8px 16px); transform: rotate(-6deg); box-shadow: 0 1px 2px rgba(0,0,0,.1)"></div>
+              <div style="position: absolute; top: 2px; right: 28px; width: 96px; height: 28px; background: rgba(184,214,180,.8); transform: rotate(5deg); box-shadow: 0 1px 2px rgba(0,0,0,.1)"></div>
+              <p style="position: absolute; top: 44px; right: 30px; margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 20px; color: #9a8a78">date ______</p>
+            </sc-if>
+          </div>
+        </div>
+        <sc-if value="{{isNotebook}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="width: 7px; height: 426px; margin-left: -1px; border-radius: 0 6px 6px 0; background: repeating-linear-gradient(180deg, #fbf6ea 0 2px, #e2d7c2 2px 3px)"></div>
+        </sc-if>
+        </div>
+
+        <sc-if value="{{isMirror}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="width: 26px; height: 54px; margin-top: -4px; background: linear-gradient(90deg, #a8833a, #f0d27a 45%, #a8833a)"></div>
+          <div aria-hidden="true" style="width: 210px; height: 26px; margin-top: -2px; border-radius: 50%; background: linear-gradient(180deg, #f0d27a, #a8833a); box-shadow: 0 10px 14px rgba(60,40,20,.25)"></div>
+        </sc-if>
+        <sc-if value="{{isLaptop}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="width: 520px; height: 8px; background: linear-gradient(180deg, #2b2c30, #55575c); border-radius: 0 0 4px 4px"></div>
+          <div aria-hidden="true" style="width: 584px; height: 18px; margin-top: -1px; background: linear-gradient(180deg, #e9eaed 0%, #cdd0d5 45%, #9fa3aa 100%); border-radius: 3px 3px 20px 20px; display: flex; justify-content: center; box-shadow: 0 12px 18px rgba(60,40,20,.2), inset 0 1px 0 #fff"></div>
+        </sc-if>
+        <sc-if value="{{isAlbum}}" hint-placeholder-val="{{ false }}">
+          <label style="position: relative; margin-top: 18px; height: 44px; display: inline-flex; align-items: center; gap: 10px; padding: 0 20px; border-radius: 22px; background: #fffdf8; border: 1px solid #d9ccb6; box-shadow: 0 2px 6px rgba(60,40,20,.1); font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; color: #3a2e24; cursor: pointer">
+            <input id="photo-input" type="file" accept="image/*" onChange="{{pickPhoto}}" aria-label="Add your own photo to the album" style="position: absolute; inset: 0; opacity: 0; cursor: pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="12" cy="12" r="3.5"></circle><path d="M8 5l1.5-2h5L16 5"></path></svg>
+            {{photoLabel}}
+          </label>
+        </sc-if>
+        <sc-if value="{{isSuitcase}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="width: 300px; display: flex; justify-content: space-between">
+            <div style="width: 26px; height: 18px; background: #3a3434; border-radius: 0 0 10px 10px"></div>
+            <div style="width: 26px; height: 18px; background: #3a3434; border-radius: 0 0 10px 10px"></div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <aside aria-label="Sticker packs" style="width: 250px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="background: #fffdf8; border-radius: 18px; padding: 14px 16px 16px; box-shadow: 0 1px 0 #e6ddcd, 0 10px 30px rgba(90,70,40,.08); display: flex; flex-direction: column; gap: 10px">
+        <p style="margin: 0; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #7a6a5a">sticker packs</p>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px">
+          <sc-for list="{{envelopes}}" as="v" hint-placeholder-count="15">
+            <button class="env" onClick="{{v.open}}" aria-label="{{v.label}}" style="background: {{v.env}}">
+              <span aria-hidden="true" style="position: absolute; top: 0; left: 0; right: 0; height: 29px; background: {{v.flap}}; clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: .95"></span>
+              <span aria-hidden="true" style="position: absolute; top: 22px; left: 50%; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: {{v.seal}}; box-shadow: 0 1px 2px rgba(0,0,0,.25), inset 0 0 0 2px rgba(255,255,255,.35)"></span>
+              <span style="position: absolute; left: 50%; bottom: 15px; transform: translateX(-50%); padding: 1px 6px 0; border-radius: 8px; background: {{v.lbg}}; text-align: center; font-family: {{v.font}}; font-size: {{v.size}}px; line-height: 1.1; color: {{v.fg}}; white-space: nowrap">{{v.name}}</span>
+              <span style="position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: {{v.lbg}}; text-align: center; font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: .5px; color: {{v.fg}}; white-space: nowrap">{{v.count}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="background: #fffdf8; border-radius: 18px; padding: 14px 16px; box-shadow: 0 1px 0 #e6ddcd, 0 10px 30px rgba(90,70,40,.08); display: flex; flex-direction: column; gap: 10px">
+        <sc-if value="{{noSel}}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 0; font-size: 11px; line-height: 1.6; letter-spacing: .5px; color: #7a6a5a">tap a sticker on the object to resize, flip or change its finish</p>
+        </sc-if>
+        <sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 11px; letter-spacing: 1px; color: #7a6a5a">editing: <span style="color: #3a2e24">{{selName}}</span> · {{selFinish}} · {{selRot}}</p>
+          <div role="group" aria-label="Edit selected sticker" style="display: flex; gap: 4px; justify-content: space-between">
+            <button class="tool" onClick="{{shrink}}" aria-label="Make sticker smaller"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+            <button class="tool" onClick="{{grow}}" aria-label="Make sticker bigger"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg></button>
+            <button class="tool" onClick="{{rotL}}" aria-label="Rotate sticker 15 degrees left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+            <button class="tool" onClick="{{rotR}}" aria-label="Rotate sticker 15 degrees right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v5h-5"></path></svg></button>
+            <button class="tool" onClick="{{flip}}" aria-label="Flip sticker"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"></path><path d="M9 7 4 17h5z"></path><path d="M15 7l5 10h-5z"></path></svg></button>
+            <button class="tool" onClick="{{cycleFinish}}" aria-label="Change sticker finish"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"></path></svg></button>
+            <button class="tool" onClick="{{removeSel}}" aria-label="Remove sticker"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button>
+          </div>
+        </sc-if>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button class="tool" onClick="{{undoBtn}}" aria-label="Undo" title="Undo (Ctrl+Z)" style="flex: 0 0 42px; height: 42px; border-radius: 12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path></svg></button>
+        <button class="tool" onClick="{{redoBtn}}" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" style="flex: 0 0 42px; height: 42px; border-radius: 12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H10a6 6 0 0 0 0 12h3"></path></svg></button>
+        <button class="btn" onClick="{{peelAll}}" style="flex: 1; height: 42px; border-radius: 12px; border: 1px solid #d9ccb6; background: #fffdf8; color: #7a6a5a; font-family: inherit; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer">peel all</button>
+        <button class="btn" onClick="{{resetAll}}" style="flex: 1; height: 42px; border-radius: 12px; border: 1px solid #d9ccb6; background: #fffdf8; color: #7a6a5a; font-family: inherit; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer">reset all</button>
+      </div>
+      <div style="position: relative; display: flex; gap: 6px">
+        <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+          <span role="status" style="position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5; font-size: 11px; letter-spacing: .5px; color: #3a2e24; background: #fffdf8; padding: 7px 12px; border-radius: 14px; box-shadow: 0 4px 12px rgba(60,40,20,.16); white-space: nowrap">{{toast}}</span>
+        </sc-if>
+        <button class="savebtn" onClick="{{savePng}}" aria-label="Download as PNG" style="flex: 1; justify-content: center; padding: 0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>png</button>
+        <button class="savebtn" onClick="{{saveJpg}}" aria-label="Download as JPG" style="flex: 1; justify-content: center; padding: 0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>jpg</button>
+        <button class="savebtn dark" onClick="{{shareImg}}" style="flex: 1; justify-content: center; padding: 0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"></path><path d="M12 3v12"></path><path d="M7 8l5-5 5 5"></path></svg>share</button>
+      </div>
+    </aside>
+  </div>
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="{{veilCls}}" style="position: absolute; inset: 0; z-index: 50; background: rgba(247,241,230,.45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center">
+      <button aria-label="Close sticker sheet" onClick="{{closeSheet}}" style="position: absolute; inset: 0; border: 0; background: transparent; cursor: default"></button>
+      <div role="dialog" aria-label="{{sheetTitle}} sticker sheet" class="sheetin" style="position: relative; width: 1080px; max-height: 780px; box-sizing: border-box; padding: 28px 34px 30px; border-radius: 22px; background: {{sheetPaper}}; box-shadow: 0 30px 60px rgba(60,40,20,.28), 0 2px 0 rgba(255,255,255,.6) inset; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 14px">
+          <h2 style="margin: 0; font-family: {{sheetFont}}; font-weight: 400; font-size: 40px; line-height: 1.2; color: {{sheetFg}}">{{sheetTitle}}</h2>
+          <span style="font-size: 11px; letter-spacing: 1px; color: {{sheetFg}}; opacity: .7">{{sheetCount}}</span>
+          <div role="group" aria-label="Sticker finish" style="margin-left: auto; display: flex; gap: 6px">
+            <sc-for list="{{finishTabs}}" as="t" hint-placeholder-count="2">
+              <button class="mini" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="padding: 0 12px; background: {{t.bg}}; color: {{t.fg}}">{{t.name}}</button>
+            </sc-for>
+          </div>
+          <button class="closex" onClick="{{closeSheet}}" aria-label="Close sticker sheet" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.75); color: #3a2e24; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+        </div>
+        <p style="margin: 0; font-size: 11px; letter-spacing: .6px; color: {{sheetFg}}; opacity: .75">tap to peel, or grab any edge or corner and pull it off like a real sticker · then stick it on the {{objLower}}</p>
+        <div class="sheetscroll" style="overflow-y: auto; margin: 0 -8px; padding: 0 8px 4px">
+          <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px">
+            <sc-for list="{{sheet}}" as="s" hint-placeholder-count="15">
+              <button class="sheetpick" onClick="{{s.key}}" onPointerDown="{{s.pdown}}" onPointerMove="{{s.pmove}}" onPointerUp="{{s.pup}}" onPointerCancel="{{s.pup}}" aria-label="{{s.label}}" style="color: {{sheetFg}}; touch-action: none">
+                <span class="pbox" style="position: relative; display: block; width: 130px; height: 130px">
+                  <sc-if value="{{s.flat}}" hint-placeholder-val="{{ true }}">
+                    <img src="{{s.src}}" alt="" draggable="false" style="display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(40,25,15,.25)); pointer-events: none; opacity: {{s.gapOp}}; transition: opacity .25s ease">
+                    <sc-if value="{{s.glitter}}" hint-placeholder-val="{{ false }}">
+                      <span class="glit" style="-webkit-mask-image: {{s.mask}}; mask-image: {{s.mask}}"></span>
+                    </sc-if>
+                  </sc-if>
+                  <sc-if value="{{s.isPeel}}" hint-placeholder-val="{{ false }}">
+                    <span aria-hidden="true" style="position: absolute; left: -27px; top: -27px; width: 184px; height: 184px; transform: rotate({{s.th}}deg); pointer-events: none">
+                      <span style="position: absolute; inset: 0; clip-path: inset(0 {{s.stuck}}px 0 0); filter: drop-shadow(0 2px 2px rgba(40,25,15,.22))">
+                        <img src="{{s.src}}" alt="" style="position: absolute; left: 27px; top: 27px; width: 130px; height: 130px; object-fit: contain; transform: rotate({{s.nth}}deg)">
+                      </span>
+                      <span style="position: absolute; inset: 0; transform-origin: {{s.xf}}px 50%; transform: scaleX(-1); filter: drop-shadow(0 5px 6px rgba(40,25,15,.38))">
+                        <span style="position: absolute; inset: 0; clip-path: inset(0 0 0 {{s.xf}}px)">
+                          <span style="position: absolute; left: 27px; top: 27px; width: 130px; height: 130px; transform: rotate({{s.nth}}deg); background: linear-gradient({{s.ga}}deg, #fffdf8 0%, #f1ebe1 55%, #d9d0c2 100%); -webkit-mask-image: {{s.mask}}; mask-image: {{s.mask}}; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center"></span>
+                        </span>
+                      </span>
+                    </span>
+                  </sc-if>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{carrying}}" hint-placeholder-val="{{ false }}">
+    <div class="carry" onPointerMove="{{carryMove}}" onClick="{{carryDrop}}" aria-label="Click on the object to stick your sticker" role="button">
+      <div style="position: absolute; top: 18px; left: 50%; transform: translateX(-50%); background: #3a2e24; color: #fffdf8; font-size: 11px; letter-spacing: 1px; padding: 9px 16px; border-radius: 20px; box-shadow: 0 6px 16px rgba(0,0,0,.2); pointer-events: none">click on the {{objLower}} to stick it · click outside to put it back</div>
+      <div class="ghost" style="position: absolute; left: {{gx}}px; top: {{gy}}px; width: {{gsz}}px; height: {{gsz}}px; transform: translate(-50%,-50%) rotate(-8deg); pointer-events: none; filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 16px 14px rgba(40,25,15,.35))">
+        <img src="{{carrySrc}}" alt="" style="display: block; width: 100%; height: 100%; object-fit: contain">
+        <sc-if value="{{carryGlitter}}" hint-placeholder-val="{{ false }}">
+          <span class="glit" style="-webkit-mask-image: {{carryMask}}; mask-image: {{carryMask}}"></span>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{hasPreview}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 70; background: rgba(40,30,22,.55); display: flex; align-items: center; justify-content: center">
+      <div role="dialog" aria-label="Your picture" class="sheetin" style="width: 760px; box-sizing: border-box; padding: 20px 22px 22px; border-radius: 20px; background: #fffdf8; box-shadow: 0 30px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; font-size: 30px; color: #3a2e24">your picture is ready</h2>
+          <button class="closex" onClick="{{closePreview}}" aria-label="Close" style="margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #f1e9dc; color: #3a2e24; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+        </div>
+        <p style="margin: 0; font-size: 12px; letter-spacing: .4px; color: #6b5d4f">right-click the picture and choose “save image as…” (on a phone, press and hold it) to keep it as a {{previewExt}}</p>
+        <img src="{{previewSrc}}" alt="Your decorated object" style="display: block; width: 100%; max-height: 560px; object-fit: contain; border-radius: 12px; background: #f3ede2">
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"stickerSize":{"editor":"range","default":64,"min":40,"max":110,"step":2,"unit":"px"},"$preview":{"width":1200,"height":840}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.defs = {"pink01": {"name": "Lily", "src": "../assets/stickers/pink01.webp", "r": 1.183}, "pink02": {"name": "Book stack", "src": "../assets/stickers/pink02.webp", "r": 1.253}, "pink03": {"name": "Butterfly", "src": "../assets/stickers/pink03.webp", "r": 1.264}, "pink04": {"name": "Star", "src": "../assets/stickers/pink04.webp", "r": 1.032}, "pink05": {"name": "Blossom", "src": "../assets/stickers/pink05.webp", "r": 1.035}, "pink06": {"name": "Daisy", "src": "../assets/stickers/pink06.webp", "r": 1.026}, "pink07": {"name": "Instant camera", "src": "../assets/stickers/pink07.webp", "r": 0.931}, "pink08": {"name": "Gift books", "src": "../assets/stickers/pink08.webp", "r": 1.124}, "pink09": {"name": "Pink moon", "src": "../assets/stickers/pink09.webp", "r": 1.019}, "pink10": {"name": "Hearts", "src": "../assets/stickers/pink10.webp", "r": 0.586}, "pink11": {"name": "Bow", "src": "../assets/stickers/pink11.webp", "r": 1.096}, "pink12": {"name": "Cherries", "src": "../assets/stickers/pink12.webp", "r": 0.988}, "pink13": {"name": "Gingham heart", "src": "../assets/stickers/pink13.webp", "r": 0.555}, "pink14": {"name": "Ribbon bow", "src": "../assets/stickers/pink14.webp", "r": 1.067}, "pink15": {"name": "Strawberry", "src": "../assets/stickers/pink15.webp", "r": 0.779}, "kawaii01": {"name": "Heart", "src": "../assets/stickers/kawaii01.webp", "r": 0.921}, "kawaii02": {"name": "Tulip bouquet", "src": "../assets/stickers/kawaii02.webp", "r": 0.774}, "kawaii03": {"name": "Butterfly", "src": "../assets/stickers/kawaii03.webp", "r": 1.152}, "kawaii04": {"name": "Daisy", "src": "../assets/stickers/kawaii04.webp", "r": 0.946}, "kawaii05": {"name": "Teddy", "src": "../assets/stickers/kawaii05.webp", "r": 0.831}, "kawaii06": {"name": "Star", "src": "../assets/stickers/kawaii06.webp", "r": 1.0}, "kawaii07": {"name": "Cloud", "src": "../assets/stickers/kawaii07.webp", "r": 1.247}, "kawaii08": {"name": "Stitched heart", "src": "../assets/stickers/kawaii08.webp", "r": 1.016}, "kawaii09": {"name": "Cherries", "src": "../assets/stickers/kawaii09.webp", "r": 0.94}, "kawaii10": {"name": "Heart outline", "src": "../assets/stickers/kawaii10.webp", "r": 0.881}, "kawaii11": {"name": "Lilac flower", "src": "../assets/stickers/kawaii11.webp", "r": 0.934}, "kawaii12": {"name": "Puppy", "src": "../assets/stickers/kawaii12.webp", "r": 1.234}, "kawaii13": {"name": "Sparkles", "src": "../assets/stickers/kawaii13.webp", "r": 0.891}, "kawaii14": {"name": "Flower", "src": "../assets/stickers/kawaii14.webp", "r": 0.971}, "kawaii15": {"name": "Bunny", "src": "../assets/stickers/kawaii15.webp", "r": 0.867}, "lilac01": {"name": "Lavender", "src": "../assets/stickers/lilac01.webp", "r": 0.536}, "lilac02": {"name": "Lilac", "src": "../assets/stickers/lilac02.webp", "r": 0.686}, "lilac03": {"name": "Clematis", "src": "../assets/stickers/lilac03.webp", "r": 1.093}, "lilac04": {"name": "Sheer bow", "src": "../assets/stickers/lilac04.webp", "r": 0.884}, "lilac05": {"name": "Butterfly charm", "src": "../assets/stickers/lilac05.webp", "r": 1.041}, "lilac06": {"name": "Lilac bow", "src": "../assets/stickers/lilac06.webp", "r": 1.0}, "lilac07": {"name": "Tulips", "src": "../assets/stickers/lilac07.webp", "r": 0.882}, "lilac08": {"name": "Star", "src": "../assets/stickers/lilac08.webp", "r": 1.06}, "lilac09": {"name": "Satin bow", "src": "../assets/stickers/lilac09.webp", "r": 0.955}, "lilac10": {"name": "Bouquet", "src": "../assets/stickers/lilac10.webp", "r": 0.841}, "lilac11": {"name": "Butterflies", "src": "../assets/stickers/lilac11.webp", "r": 1.095}, "lilac12": {"name": "Daisy and shell", "src": "../assets/stickers/lilac12.webp", "r": 1.264}, "lilac13": {"name": "Evil eye", "src": "../assets/stickers/lilac13.webp", "r": 0.991}, "lilac14": {"name": "Be happy", "src": "../assets/stickers/lilac14.webp", "r": 1.818}, "lilac15": {"name": "Good vibes", "src": "../assets/stickers/lilac15.webp", "r": 1.88}, "vintage01": {"name": "Candle", "src": "../assets/stickers/vintage01.webp", "r": 0.85}, "vintage02": {"name": "Moon", "src": "../assets/stickers/vintage02.webp", "r": 1.023}, "vintage03": {"name": "Rose bouquet", "src": "../assets/stickers/vintage03.webp", "r": 0.645}, "vintage04": {"name": "Flower", "src": "../assets/stickers/vintage04.webp", "r": 0.994}, "vintage05": {"name": "Eiffel Tower", "src": "../assets/stickers/vintage05.webp", "r": 0.445}, "vintage06": {"name": "Stamp", "src": "../assets/stickers/vintage06.webp", "r": 0.741}, "vintage07": {"name": "Gingham bow", "src": "../assets/stickers/vintage07.webp", "r": 1.068}, "vintage08": {"name": "Happiness", "src": "../assets/stickers/vintage08.webp", "r": 1.964}, "vintage09": {"name": "Reading girl", "src": "../assets/stickers/vintage09.webp", "r": 1.053}, "vintage10": {"name": "Glasses", "src": "../assets/stickers/vintage10.webp", "r": 2.292}, "vintage11": {"name": "Coffee", "src": "../assets/stickers/vintage11.webp", "r": 0.677}, "vintage12": {"name": "Sunflowers", "src": "../assets/stickers/vintage12.webp", "r": 0.814}, "vintage13": {"name": "Money bow", "src": "../assets/stickers/vintage13.webp", "r": 1.023}, "cats01": {"name": "Shark cat", "src": "../assets/stickers/cats01.webp", "r": 0.823}, "cats02": {"name": "Grumpy cat", "src": "../assets/stickers/cats02.webp", "r": 0.909}, "cats03": {"name": "Tulip cat", "src": "../assets/stickers/cats03.webp", "r": 1.084}, "cats04": {"name": "Fluffy cat", "src": "../assets/stickers/cats04.webp", "r": 0.85}, "cats05": {"name": "Matcha cat", "src": "../assets/stickers/cats05.webp", "r": 1.272}, "cats06": {"name": "Kitten", "src": "../assets/stickers/cats06.webp", "r": 0.582}, "cats07": {"name": "Reading cat", "src": "../assets/stickers/cats07.webp", "r": 1.063}, "cats08": {"name": "Whisker cat", "src": "../assets/stickers/cats08.webp", "r": 1.229}, "cats09": {"name": "Cool cat", "src": "../assets/stickers/cats09.webp", "r": 1.115}, "cats10": {"name": "Giggle cat", "src": "../assets/stickers/cats10.webp", "r": 1.176}, "cats11": {"name": "DJ cat", "src": "../assets/stickers/cats11.webp", "r": 0.864}, "cats12": {"name": "Green bow cat", "src": "../assets/stickers/cats12.webp", "r": 1.033}, "cats13": {"name": "Parfait cat", "src": "../assets/stickers/cats13.webp", "r": 1.078}, "cats14": {"name": "Latte cat", "src": "../assets/stickers/cats14.webp", "r": 1.014}, "cats15": {"name": "Bookworm cat", "src": "../assets/stickers/cats15.webp", "r": 1.009}, "baddie01": {"name": "Cherries", "src": "../assets/stickers/baddie01.webp", "r": 0.833}, "baddie02": {"name": "Leopard heart", "src": "../assets/stickers/baddie02.webp", "r": 1.052}, "baddie03": {"name": "Sunglasses", "src": "../assets/stickers/baddie03.webp", "r": 1.533}, "baddie04": {"name": "Lips", "src": "../assets/stickers/baddie04.webp", "r": 1.358}, "baddie05": {"name": "Hot girl energy", "src": "../assets/stickers/baddie05.webp", "r": 1.284}, "baddie06": {"name": "Confidence", "src": "../assets/stickers/baddie06.webp", "r": 0.959}, "baddie07": {"name": "Leopard cherries", "src": "../assets/stickers/baddie07.webp", "r": 0.876}, "baddie08": {"name": "Focus heart", "src": "../assets/stickers/baddie08.webp", "r": 1.392}, "baddie09": {"name": "Lip gloss", "src": "../assets/stickers/baddie09.webp", "r": 0.357}, "baddie10": {"name": "Perfume", "src": "../assets/stickers/baddie10.webp", "r": 0.661}, "baddie11": {"name": "Good vibes only", "src": "../assets/stickers/baddie11.webp", "r": 0.86}, "baddie12": {"name": "Tumbler", "src": "../assets/stickers/baddie12.webp", "r": 0.497}, "baddie13": {"name": "Baddie heart", "src": "../assets/stickers/baddie13.webp", "r": 0.991}, "baddie14": {"name": "Lightning", "src": "../assets/stickers/baddie14.webp", "r": 0.703}, "baddie15": {"name": "Cat-eye shades", "src": "../assets/stickers/baddie15.webp", "r": 2.431}, "y2k01": {"name": "Eye star", "src": "../assets/stickers/y2k01.webp", "r": 1.288}, "y2k02": {"name": "Y2K angel", "src": "../assets/stickers/y2k02.webp", "r": 0.895}, "y2k03": {"name": "Underground", "src": "../assets/stickers/y2k03.webp", "r": 1.88}, "y2k04": {"name": "Barcode tag", "src": "../assets/stickers/y2k04.webp", "r": 1.542}, "y2k05": {"name": "Price tag", "src": "../assets/stickers/y2k05.webp", "r": 1.216}, "y2k06": {"name": "Retro computer", "src": "../assets/stickers/y2k06.webp", "r": 0.636}, "y2k07": {"name": "Tribal flame", "src": "../assets/stickers/y2k07.webp", "r": 0.466}, "y2k08": {"name": "Headphones", "src": "../assets/stickers/y2k08.webp", "r": 0.9}, "y2k09": {"name": "Warning", "src": "../assets/stickers/y2k09.webp", "r": 1.215}, "y2k10": {"name": "Holo globe", "src": "../assets/stickers/y2k10.webp", "r": 0.645}, "y2k11": {"name": "Holo butterfly", "src": "../assets/stickers/y2k11.webp", "r": 1.328}, "y2k12": {"name": "1999", "src": "../assets/stickers/y2k12.webp", "r": 1.803}, "y2k13": {"name": "Priority mail", "src": "../assets/stickers/y2k13.webp", "r": 1.877}, "y2k14": {"name": "Racing flag", "src": "../assets/stickers/y2k14.webp", "r": 2.136}, "y2k15": {"name": "Prototype", "src": "../assets/stickers/y2k15.webp", "r": 2.5}, "plants01": {"name": "Monstera", "src": "../assets/stickers/plants01.webp", "r": 0.773}, "plants02": {"name": "Hanging pothos", "src": "../assets/stickers/plants02.webp", "r": 0.514}, "plants03": {"name": "Shelf pothos", "src": "../assets/stickers/plants03.webp", "r": 0.868}, "plants04": {"name": "Plant mister", "src": "../assets/stickers/plants04.webp", "r": 0.599}, "plants05": {"name": "Cactus bloom", "src": "../assets/stickers/plants05.webp", "r": 0.676}, "plants06": {"name": "Snake plant", "src": "../assets/stickers/plants06.webp", "r": 0.468}, "plants07": {"name": "Watering can", "src": "../assets/stickers/plants07.webp", "r": 1.245}, "plants08": {"name": "Plants make people happy", "src": "../assets/stickers/plants08.webp", "r": 0.773}, "plants09": {"name": "Basket monstera", "src": "../assets/stickers/plants09.webp", "r": 0.564}, "plants10": {"name": "Succulent", "src": "../assets/stickers/plants10.webp", "r": 0.91}, "plants11": {"name": "Pilea", "src": "../assets/stickers/plants11.webp", "r": 0.939}, "plants12": {"name": "Plant shelf", "src": "../assets/stickers/plants12.webp", "r": 0.923}, "plants13": {"name": "Potting soil", "src": "../assets/stickers/plants13.webp", "r": 0.659}, "plants14": {"name": "Garden tools", "src": "../assets/stickers/plants14.webp", "r": 1.068}, "plants15": {"name": "Potted monstera", "src": "../assets/stickers/plants15.webp", "r": 0.518}, "cozy01": {"name": "Morning coffee", "src": "../assets/stickers/cozy01.webp", "r": 0.845}, "cozy02": {"name": "Tea and books", "src": "../assets/stickers/cozy02.webp", "r": 0.898}, "cozy03": {"name": "Reading in bed", "src": "../assets/stickers/cozy03.webp", "r": 1.366}, "cozy04": {"name": "Daisy jug", "src": "../assets/stickers/cozy04.webp", "r": 0.644}, "cozy05": {"name": "Window seat", "src": "../assets/stickers/cozy05.webp", "r": 1.014}, "cozy06": {"name": "Music break", "src": "../assets/stickers/cozy06.webp", "r": 0.905}, "cozy07": {"name": "Within myself", "src": "../assets/stickers/cozy07.webp", "r": 1.12}, "cozy08": {"name": "Reading with pup", "src": "../assets/stickers/cozy08.webp", "r": 1.31}, "cozy09": {"name": "Record player", "src": "../assets/stickers/cozy09.webp", "r": 1.122}, "cozy10": {"name": "Daisy walk", "src": "../assets/stickers/cozy10.webp", "r": 0.582}, "cozy11": {"name": "Cat on books", "src": "../assets/stickers/cozy11.webp", "r": 1.023}, "cozy12": {"name": "Matcha", "src": "../assets/stickers/cozy12.webp", "r": 1.349}, "cozy13": {"name": "Never lonely", "src": "../assets/stickers/cozy13.webp", "r": 0.934}, "cozy14": {"name": "Picnic nap", "src": "../assets/stickers/cozy14.webp", "r": 1.146}, "cozy15": {"name": "Journaling", "src": "../assets/stickers/cozy15.webp", "r": 1.294}, "celestial01": {"name": "Evil eye mandala", "src": "../assets/stickers/celestial01.webp", "r": 1.033}, "celestial02": {"name": "Flower hourglass", "src": "../assets/stickers/celestial02.webp", "r": 0.573}, "celestial03": {"name": "Tarot spread", "src": "../assets/stickers/celestial03.webp", "r": 0.736}, "celestial04": {"name": "Sun face", "src": "../assets/stickers/celestial04.webp", "r": 0.941}, "celestial05": {"name": "Sun and moon", "src": "../assets/stickers/celestial05.webp", "r": 1.005}, "celestial06": {"name": "Tarot hand", "src": "../assets/stickers/celestial06.webp", "r": 0.691}, "celestial07": {"name": "Moon potion", "src": "../assets/stickers/celestial07.webp", "r": 0.859}, "celestial08": {"name": "Yin yang cats", "src": "../assets/stickers/celestial08.webp", "r": 1.014}, "celestial09": {"name": "Twin suns", "src": "../assets/stickers/celestial09.webp", "r": 0.723}, "celestial10": {"name": "Evil eye", "src": "../assets/stickers/celestial10.webp", "r": 1.038}, "celestial11": {"name": "Cat tarot", "src": "../assets/stickers/celestial11.webp", "r": 0.968}, "celestial12": {"name": "Crescent moon", "src": "../assets/stickers/celestial12.webp", "r": 0.941}, "celestial13": {"name": "Gold butterfly", "src": "../assets/stickers/celestial13.webp", "r": 1.406}, "desiart01": {"name": "Lotus mudra", "src": "../assets/stickers/desiart01.webp", "r": 0.477}, "desiart02": {"name": "Dove", "src": "../assets/stickers/desiart02.webp", "r": 0.868}, "desiart03": {"name": "Sitar", "src": "../assets/stickers/desiart03.webp", "r": 1.183}, "desiart04": {"name": "Star anise", "src": "../assets/stickers/desiart04.webp", "r": 1.065}, "desiart05": {"name": "Ghungroo feet", "src": "../assets/stickers/desiart05.webp", "r": 0.841}, "desiart06": {"name": "Dholak", "src": "../assets/stickers/desiart06.webp", "r": 0.828}, "desiart07": {"name": "Lotus", "src": "../assets/stickers/desiart07.webp", "r": 1.248}, "desiart08": {"name": "Bangled hand", "src": "../assets/stickers/desiart08.webp", "r": 1.202}, "desiart09": {"name": "Hand mirror", "src": "../assets/stickers/desiart09.webp", "r": 0.777}, "desiart10": {"name": "Swan", "src": "../assets/stickers/desiart10.webp", "r": 1.2}, "desiart11": {"name": "Juttis", "src": "../assets/stickers/desiart11.webp", "r": 0.918}, "desiart12": {"name": "Moth", "src": "../assets/stickers/desiart12.webp", "r": 1.037}, "desiart13": {"name": "Gramophone", "src": "../assets/stickers/desiart13.webp", "r": 0.709}, "desiart14": {"name": "Lotus pond", "src": "../assets/stickers/desiart14.webp", "r": 0.923}, "desiart15": {"name": "Wax seal", "src": "../assets/stickers/desiart15.webp", "r": 0.928}, "bling01": {"name": "Potli bag", "src": "../assets/stickers/bling01.webp", "r": 0.736}, "bling02": {"name": "Maang tikka", "src": "../assets/stickers/bling02.webp", "r": 0.421}, "bling03": {"name": "Chai and mirror", "src": "../assets/stickers/bling03.webp", "r": 1.571}, "bling04": {"name": "Bangles", "src": "../assets/stickers/bling04.webp", "r": 1.061}, "bling05": {"name": "Jhumkas", "src": "../assets/stickers/bling05.webp", "r": 0.995}, "bling06": {"name": "Lipstick", "src": "../assets/stickers/bling06.webp", "r": 1.213}, "bling07": {"name": "Mehendi hands", "src": "../assets/stickers/bling07.webp", "r": 1.236}, "bling08": {"name": "Good daal", "src": "../assets/stickers/bling08.webp", "r": 1.066}, "bling09": {"name": "Drama queen", "src": "../assets/stickers/bling09.webp", "r": 1.518}, "bling10": {"name": "Keep it extra", "src": "../assets/stickers/bling10.webp", "r": 1.073}, "bling13": {"name": "Hair clip", "src": "../assets/stickers/bling13.webp", "r": 1.612}, "mermaid01": {"name": "Vintage mermaid", "src": "../assets/stickers/mermaid01.webp", "r": 0.727}, "mermaid02": {"name": "Goldfish", "src": "../assets/stickers/mermaid02.webp", "r": 1.195}, "mermaid03": {"name": "Golden mermaid", "src": "../assets/stickers/mermaid03.webp", "r": 0.468}, "mermaid04": {"name": "Pearl shell", "src": "../assets/stickers/mermaid04.webp", "r": 1.091}, "mermaid05": {"name": "Manta ray", "src": "../assets/stickers/mermaid05.webp", "r": 0.831}, "mermaid06": {"name": "Blue mermaid", "src": "../assets/stickers/mermaid06.webp", "r": 0.659}, "mermaid07": {"name": "Starfish", "src": "../assets/stickers/mermaid07.webp", "r": 0.928}, "mermaid08": {"name": "Seahorse", "src": "../assets/stickers/mermaid08.webp", "r": 0.51}, "mermaid09": {"name": "Spiral shell", "src": "../assets/stickers/mermaid09.webp", "r": 0.974}, "mermaid10": {"name": "Marble mermaid", "src": "../assets/stickers/mermaid10.webp", "r": 0.509}, "mermaid11": {"name": "Water lily", "src": "../assets/stickers/mermaid11.webp", "r": 0.884}, "mermaid12": {"name": "Scallop shell", "src": "../assets/stickers/mermaid12.webp", "r": 1.049}, "mermaid13": {"name": "Jellyfish", "src": "../assets/stickers/mermaid13.webp", "r": 0.859}, "mermaid14": {"name": "Swimming mermaid", "src": "../assets/stickers/mermaid14.webp", "r": 0.536}, "mermaid15": {"name": "Seaweed", "src": "../assets/stickers/mermaid15.webp", "r": 0.436}, "fairy01": {"name": "Crescent moon", "src": "../assets/stickers/fairy01.webp", "r": 0.855}, "fairy02": {"name": "Gilded key", "src": "../assets/stickers/fairy02.webp", "r": 0.377}, "fairy03": {"name": "Rose wreath", "src": "../assets/stickers/fairy03.webp", "r": 1.467}, "fairy04": {"name": "Fae butterfly", "src": "../assets/stickers/fairy04.webp", "r": 1.047}, "fairy05": {"name": "Rose potion", "src": "../assets/stickers/fairy05.webp", "r": 0.459}, "fairy06": {"name": "Satin bow", "src": "../assets/stickers/fairy06.webp", "r": 0.926}, "fairy07": {"name": "Spellbook", "src": "../assets/stickers/fairy07.webp", "r": 0.986}, "fairy08": {"name": "Crystal goblet", "src": "../assets/stickers/fairy08.webp", "r": 0.568}, "fairy10": {"name": "Dragonfly", "src": "../assets/stickers/fairy10.webp", "r": 1.229}, "fairy11": {"name": "Gothic window", "src": "../assets/stickers/fairy11.webp", "r": 0.805}, "fairy12": {"name": "Moon mirror", "src": "../assets/stickers/fairy12.webp", "r": 0.809}, "fairy13": {"name": "Sealed letter", "src": "../assets/stickers/fairy13.webp", "r": 1.209}, "fairy14": {"name": "Rose dagger", "src": "../assets/stickers/fairy14.webp", "r": 0.791}, "fairy15": {"name": "Star charm", "src": "../assets/stickers/fairy15.webp", "r": 0.61}, "fairy16": {"name": "Toadstools", "src": "../assets/stickers/fairy16.webp", "r": 1.419}, "fairy17": {"name": "Pink roses", "src": "../assets/stickers/fairy17.webp", "r": 1.897}, "fairy18": {"name": "Rose teapot", "src": "../assets/stickers/fairy18.webp", "r": 0.877}, "fairy19": {"name": "Lilac", "src": "../assets/stickers/fairy19.webp", "r": 0.673}, "fairy20": {"name": "Fairy cottage", "src": "../assets/stickers/fairy20.webp", "r": 0.773}, "fairy21": {"name": "Moon badge", "src": "../assets/stickers/fairy21.webp", "r": 0.99}, "fairy22": {"name": "Books and key", "src": "../assets/stickers/fairy22.webp", "r": 1.053}, "fairy23": {"name": "Firefly jar", "src": "../assets/stickers/fairy23.webp", "r": 0.847}, "fairy24": {"name": "Teacup", "src": "../assets/stickers/fairy24.webp", "r": 0.958}, "fairy25": {"name": "Mushrooms", "src": "../assets/stickers/fairy25.webp", "r": 0.918}, "fairy26": {"name": "Fairy door", "src": "../assets/stickers/fairy26.webp", "r": 0.936}, "goth01": {"name": "Skull", "src": "../assets/stickers/goth01.webp", "r": 0.786}, "goth02": {"name": "Gothic mirror", "src": "../assets/stickers/goth02.webp", "r": 0.614}, "goth03": {"name": "Hanging lantern", "src": "../assets/stickers/goth03.webp", "r": 0.518}, "goth04": {"name": "Wall lantern", "src": "../assets/stickers/goth04.webp", "r": 0.295}, "goth05": {"name": "Black rose", "src": "../assets/stickers/goth05.webp", "r": 0.855}, "goth06": {"name": "Lady in black", "src": "../assets/stickers/goth06.webp", "r": 0.505}, "goth07": {"name": "Small black rose", "src": "../assets/stickers/goth07.webp", "r": 0.766}, "goth08": {"name": "Hourglass", "src": "../assets/stickers/goth08.webp", "r": 0.341}, "goth09": {"name": "Oil lamp", "src": "../assets/stickers/goth09.webp", "r": 0.623}, "goth10": {"name": "Star horse", "src": "../assets/stickers/goth10.webp", "r": 1.1}, "goth11": {"name": "Star dish", "src": "../assets/stickers/goth11.webp", "r": 1.09}, "goth12": {"name": "Night moth", "src": "../assets/stickers/goth12.webp", "r": 2.037}, "goth13": {"name": "Crystal balls", "src": "../assets/stickers/goth13.webp", "r": 0.673}, "goth14": {"name": "Mosaic star", "src": "../assets/stickers/goth14.webp", "r": 1.068}, "goth15": {"name": "Eye star", "src": "../assets/stickers/goth15.webp", "r": 1.033}, "goth16": {"name": "Moon medallion", "src": "../assets/stickers/goth16.webp", "r": 1.0}, "goth17": {"name": "Violet bottle", "src": "../assets/stickers/goth17.webp", "r": 0.364}, "goth18": {"name": "Jewel beetle", "src": "../assets/stickers/goth18.webp", "r": 0.953}, "goth19": {"name": "Amethyst sphere", "src": "../assets/stickers/goth19.webp", "r": 0.792}, "goth20": {"name": "Moon heart", "src": "../assets/stickers/goth20.webp", "r": 0.968}, "goth21": {"name": "Violet dragonfly", "src": "../assets/stickers/goth21.webp", "r": 1.457}, "goth22": {"name": "Fringe lamp", "src": "../assets/stickers/goth22.webp", "r": 0.573}, "goth23": {"name": "Dusk butterfly", "src": "../assets/stickers/goth23.webp", "r": 1.106}, "goth24": {"name": "Moon perfume", "src": "../assets/stickers/goth24.webp", "r": 1.119}};
+    this.packs = [{"id": "pink", "name": "coquette", "kinds": ["pink01", "pink02", "pink03", "pink04", "pink05", "pink06", "pink07", "pink08", "pink09", "pink10", "pink11", "pink12", "pink13", "pink14", "pink15"]}, {"id": "kawaii", "name": "kawaii", "kinds": ["kawaii01", "kawaii02", "kawaii03", "kawaii04", "kawaii05", "kawaii06", "kawaii07", "kawaii08", "kawaii09", "kawaii10", "kawaii11", "kawaii12", "kawaii13", "kawaii14", "kawaii15"]}, {"id": "lilac", "name": "lilac", "kinds": ["lilac01", "lilac02", "lilac03", "lilac04", "lilac05", "lilac06", "lilac07", "lilac08", "lilac09", "lilac10", "lilac11", "lilac12", "lilac13", "lilac14", "lilac15"]}, {"id": "vintage", "name": "vintage", "kinds": ["vintage01", "vintage02", "vintage03", "vintage04", "vintage05", "vintage06", "vintage07", "vintage08", "vintage09", "vintage10", "vintage11", "vintage12", "vintage13"]}, {"id": "cats", "name": "cats", "kinds": ["cats01", "cats02", "cats03", "cats04", "cats05", "cats06", "cats07", "cats08", "cats09", "cats10", "cats11", "cats12", "cats13", "cats14", "cats15"]}, {"id": "baddie", "name": "baddie", "kinds": ["baddie01", "baddie02", "baddie03", "baddie04", "baddie05", "baddie06", "baddie07", "baddie08", "baddie09", "baddie10", "baddie11", "baddie12", "baddie13", "baddie14", "baddie15"]}, {"id": "y2k", "name": "y2k", "kinds": ["y2k01", "y2k02", "y2k03", "y2k04", "y2k05", "y2k06", "y2k07", "y2k08", "y2k09", "y2k10", "y2k11", "y2k12", "y2k13", "y2k14", "y2k15"]}, {"id": "plants", "name": "plants", "kinds": ["plants01", "plants02", "plants03", "plants04", "plants05", "plants06", "plants07", "plants08", "plants09", "plants10", "plants11", "plants12", "plants13", "plants14", "plants15"]}, {"id": "cozy", "name": "cozy", "kinds": ["cozy01", "cozy02", "cozy03", "cozy04", "cozy05", "cozy06", "cozy07", "cozy08", "cozy09", "cozy10", "cozy11", "cozy12", "cozy13", "cozy14", "cozy15"]}, {"id": "celestial", "name": "celestial", "kinds": ["celestial01", "celestial02", "celestial03", "celestial04", "celestial05", "celestial06", "celestial07", "celestial08", "celestial09", "celestial10", "celestial11", "celestial12", "celestial13"]}, {"id": "desiart", "name": "desiart", "kinds": ["desiart01", "desiart02", "desiart03", "desiart04", "desiart05", "desiart06", "desiart07", "desiart08", "desiart09", "desiart10", "desiart11", "desiart12", "desiart13", "desiart14", "desiart15"]}, {"id": "bling", "name": "bling", "kinds": ["bling01", "bling02", "bling03", "bling04", "bling05", "bling06", "bling07", "bling08", "bling09", "bling10", "bling13"]}, {"id": "mermaid", "name": "mermaid", "kinds": ["mermaid01", "mermaid02", "mermaid03", "mermaid04", "mermaid05", "mermaid06", "mermaid07", "mermaid08", "mermaid09", "mermaid10", "mermaid11", "mermaid12", "mermaid13", "mermaid14", "mermaid15"]}, {"id": "fairy", "name": "fairy", "kinds": ["fairy01", "fairy02", "fairy03", "fairy04", "fairy05", "fairy06", "fairy07", "fairy08", "fairy10", "fairy11", "fairy12", "fairy13", "fairy14", "fairy15", "fairy16", "fairy17", "fairy18", "fairy19", "fairy20", "fairy21", "fairy22", "fairy23", "fairy24", "fairy25", "fairy26"]}, {"id": "goth", "name": "goth", "kinds": ["goth01", "goth02", "goth03", "goth04", "goth05", "goth06", "goth07", "goth08", "goth09", "goth10", "goth11", "goth12", "goth13", "goth14", "goth15", "goth16", "goth17", "goth18", "goth19", "goth20", "goth21", "goth22", "goth23", "goth24"]}];
+    const paperEdge = 'polygon(0% 2%, 6% 0%, 14% 1.5%, 22% 0%, 31% 1%, 40% 0%, 52% 1.8%, 61% 0.4%, 72% 1.6%, 83% 0%, 92% 1.2%, 100% 0%, 99% 9%, 100% 20%, 98.5% 32%, 100% 45%, 99% 58%, 100% 70%, 98.6% 82%, 100% 93%, 99% 100%, 88% 98.6%, 77% 100%, 66% 98.8%, 55% 100%, 43% 98.5%, 32% 100%, 21% 98.8%, 10% 100%, 0% 98.5%, 1% 87%, 0% 74%, 1.4% 62%, 0% 50%, 1% 37%, 0% 24%, 1.2% 12%)';
+    this.objs = [
+      { id: 'journal', name: 'Journal page', w: 370, h: 480, r: '3px 10px 22px 3px', bg: 'repeating-linear-gradient(180deg, transparent 0 33px, #cfdcea 33px 34px) 0 0 / 100% 34px, #fdfaf2', swatch: '#f4a7b9',
+        shade: 'linear-gradient(90deg, rgba(0,0,0,.12), rgba(0,0,0,0) 7%), linear-gradient(315deg, rgba(0,0,0,.12) 0, rgba(0,0,0,0) 14%), linear-gradient(135deg, rgba(255,255,255,.3), rgba(255,255,255,0) 40%)',
+        edge: 'inset 0 0 0 1px rgba(0,0,0,.08)',
+        ink: { top: 68, left: 70, w: 274, h: 394, color: '#2f3b66', label: 'Write in your journal', placeholder: 'dear diary...' } },
+      { id: 'parchment', name: 'Parchment', w: 400, h: 470, r: '0', swatch: '#e0b872',
+        bg: 'radial-gradient(circle, rgba(120,80,30,.18) 1px, transparent 1.6px) 0 0 / 17px 19px, radial-gradient(circle, rgba(120,80,30,.12) 1.2px, transparent 2px) 7px 9px / 23px 29px, radial-gradient(ellipse at 50% 45%, #f6e7c4 0%, #ecd6a6 55%, #d6b37a 100%)',
+        clip: paperEdge,
+        shade: 'radial-gradient(ellipse 30% 20% at 78% 28%, rgba(150,100,40,.16), rgba(0,0,0,0)), radial-gradient(ellipse 26% 18% at 22% 80%, rgba(150,100,40,.14), rgba(0,0,0,0))',
+        edge: 'inset 0 0 46px rgba(110,66,18,.5), inset 0 0 10px rgba(90,50,10,.45)',
+        ink: { top: 64, left: 46, w: 308, h: 370, color: '#4a3220', label: 'Write on the parchment', placeholder: 'once upon a time...' } },
+      { id: 'postcard', name: 'Postcard', w: 540, h: 340, r: '6px', swatch: '#6f9a8b',
+        bg: 'radial-gradient(circle, rgba(140,100,40,.1) 1px, transparent 1.6px) 0 0 / 15px 17px, linear-gradient(160deg, #f4ead3, #e9dab8)',
+        shade: 'radial-gradient(ellipse 22% 26% at 12% 86%, rgba(150,105,40,.18), rgba(0,0,0,0)), radial-gradient(ellipse 18% 14% at 88% 12%, rgba(150,105,40,.12), rgba(0,0,0,0))',
+        edge: 'inset 0 0 30px rgba(140,100,40,.35), inset 0 0 0 1px rgba(110,80,40,.2)',
+        ink: { top: 66, left: 26, w: 232, h: 252, color: '#3b3a5a', label: 'Write on the postcard', placeholder: 'wish you were here...' } },
+      { id: 'album', name: 'Photo album', w: 440, h: 420, r: '4px 12px 12px 4px', swatch: '#5a4636',
+        bg: 'radial-gradient(circle, rgba(255,240,220,.05) 1px, transparent 1.6px) 0 0 / 13px 15px, linear-gradient(160deg, #2f2925, #231e1b)',
+        shade: 'linear-gradient(90deg, rgba(0,0,0,.4), rgba(0,0,0,0) 8%), radial-gradient(ellipse at 50% 40%, rgba(255,240,220,.06), rgba(0,0,0,0) 60%)',
+        edge: 'inset 0 0 30px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,240,220,.08)' },
+      { id: 'notebook', name: 'Notebook', w: 340, h: 440, r: '6px 16px 16px 6px', swatch: '#7f9a7a',
+        bg: 'repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,0) 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, rgba(0,0,0,0) 1px 3px), linear-gradient(160deg, #9cb196, #84a07f)',
+        shade: 'linear-gradient(90deg, rgba(0,0,0,.22), rgba(0,0,0,0) 10%), linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0) 50%), linear-gradient(180deg, rgba(0,0,0,0) 75%, rgba(0,0,0,.08))',
+        edge: 'inset 0 0 0 1px rgba(0,0,0,.12), inset -3px -3px 0 rgba(0,0,0,.08)' },
+      { id: 'laptop', name: 'MacBook', w: 520, h: 340, r: '20px 20px 4px 4px', bg: 'linear-gradient(170deg, #f1f2f4 0%, #dfe1e5 55%, #cbced4 100%)', swatch: '#aab2bd',
+        shade: 'linear-gradient(118deg, rgba(255,255,255,.5) 0 24%, rgba(255,255,255,0) 24.3%), linear-gradient(180deg, rgba(255,255,255,0) 70%, rgba(0,0,0,.05))',
+        edge: 'inset 0 0 0 1.5px rgba(255,255,255,.85), inset 0 0 0 3px rgba(0,0,0,.05)' },
+      { id: 'tablet', name: 'iPad', w: 300, h: 420, r: '30px', bg: 'linear-gradient(160deg, #6f747c, #50545b)', swatch: '#4b5563',
+        shade: 'linear-gradient(125deg, rgba(255,255,255,.16) 0 30%, rgba(255,255,255,0) 30.3%), linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(0,0,0,.14))',
+        edge: 'inset 0 0 0 2px rgba(255,255,255,.14), inset 0 0 14px rgba(0,0,0,.28)' },
+      { id: 'phone', name: 'iPhone', w: 220, h: 440, r: '40px', bg: 'linear-gradient(165deg, #dccff8, #c3b2ee 60%, #b6a4e6)', swatch: '#a78bfa',
+        shade: 'linear-gradient(120deg, rgba(255,255,255,.38) 0 22%, rgba(255,255,255,0) 22.3% 64%, rgba(80,60,140,.1))',
+        edge: 'inset 0 0 0 4px #a895dc, inset 0 0 0 5.5px rgba(255,255,255,.55), inset 0 0 18px rgba(80,60,140,.18)' },
+      { id: 'suitcase', name: 'Suitcase', w: 330, h: 430, r: '26px', bg: 'repeating-linear-gradient(90deg, #f2c9c0 0 34px, #e8b7ad 34px 38px)', swatch: '#ee9c8c',
+        shade: 'linear-gradient(90deg, rgba(0,0,0,.18), rgba(0,0,0,0) 16%, rgba(255,255,255,.2) 30%, rgba(255,255,255,0) 44%, rgba(0,0,0,0) 84%, rgba(0,0,0,.2))',
+        edge: 'inset 0 0 0 2px rgba(0,0,0,.06), inset 0 4px 6px rgba(255,255,255,.4)' },
+      { id: 'pouch', name: 'Pencil case', w: 520, h: 270, r: '44px', swatch: '#f1b7c6', mini: '8px',
+        bg: 'repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, rgba(0,0,0,0) 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, rgba(0,0,0,0) 1px 3px), linear-gradient(170deg, #f7ccd7, #eeb0c1)',
+        shade: 'linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 32%, rgba(0,0,0,0) 68%, rgba(120,40,70,.16))',
+        edge: 'inset 0 -6px 14px rgba(120,40,70,.18), inset 0 3px 6px rgba(255,255,255,.4)' },
+      { id: 'mirror', name: 'Vanity mirror', w: 430, h: 430, r: '50%', swatch: '#2b3463', mini: '50%', fh: 506,
+        bg: 'radial-gradient(circle, rgba(255,255,255,.95) 0 .8px, rgba(0,0,0,0) 1.4px) 0 0 / 23px 19px, radial-gradient(circle, #e8f0f8 0 74%, #c3d0e0 75.5%, #283062 76.5% 100%)',
+        shade: 'linear-gradient(128deg, rgba(255,255,255,0) 28%, rgba(255,255,255,.42) 36%, rgba(255,255,255,0) 44%), radial-gradient(circle at 36% 30%, rgba(255,255,255,.35), rgba(255,255,255,0) 30%)',
+        edge: 'inset 0 0 0 1px rgba(0,0,0,.2)' },
+      { id: 'cork', name: 'Corkboard', w: 560, h: 400, r: '10px', swatch: '#c99a68', mini: '3px',
+        bg: 'radial-gradient(circle, rgba(90,55,25,.35) 1px, rgba(0,0,0,0) 1.6px) 0 0 / 7px 9px, radial-gradient(circle, rgba(255,230,190,.35) 1px, rgba(0,0,0,0) 1.6px) 3px 4px / 11px 7px, #c99a68',
+        shade: 'radial-gradient(ellipse at 40% 30%, rgba(255,240,210,.18), rgba(0,0,0,0) 60%)',
+        edge: 'inset 0 0 0 14px #8b5a35, inset 0 0 0 16px #6f4426, inset 0 6px 12px rgba(0,0,0,.3)' },
+      { id: 'trunk', name: 'Steel trunk', w: 560, h: 360, r: '10px', swatch: '#2f8a86', mini: '3px', fh: 384,
+        bg: 'linear-gradient(180deg, #34928e, #256f6c)',
+        shade: 'linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 35%, rgba(0,0,0,0) 70%, rgba(0,0,0,.18))',
+        edge: 'inset 0 0 0 4px #9fa4ab, inset 0 0 0 6px #6d7279' },
+      { id: 'passport', name: 'Passport cover', w: 300, h: 420, r: '10px 18px 18px 10px', swatch: '#7a2f3e', mini: '3px',
+        bg: 'radial-gradient(circle, rgba(0,0,0,.09) 1px, rgba(0,0,0,0) 1.5px) 0 0 / 5px 5px, linear-gradient(160deg, #823446, #5c2230)',
+        shade: 'linear-gradient(125deg, rgba(255,255,255,.12) 0 26%, rgba(255,255,255,0) 26.3%), linear-gradient(90deg, rgba(0,0,0,.25), rgba(0,0,0,0) 8%)',
+        edge: 'inset 0 0 0 1px rgba(0,0,0,.35), inset 0 0 18px rgba(0,0,0,.25)' },
+      { id: 'tote', name: 'Beach tote', w: 440, h: 380, r: '4px 4px 14px 14px', swatch: '#7fb3c9', mini: '2px 2px 6px 6px', fh: 464,
+        clip: 'polygon(0 0, 100% 0, 92% 100%, 8% 100%)',
+        bg: 'repeating-linear-gradient(0deg, rgba(0,0,0,.035) 0 1px, rgba(0,0,0,0) 1px 3px), repeating-linear-gradient(90deg, #f6efe0 0 34px, #7fb3c9 34px 58px)',
+        shade: 'linear-gradient(90deg, rgba(0,0,0,.16), rgba(0,0,0,0) 18%, rgba(255,255,255,.14) 45%, rgba(0,0,0,0) 70%, rgba(0,0,0,.18)), linear-gradient(180deg, rgba(0,0,0,0) 75%, rgba(0,0,0,.1))',
+        edge: 'none' },
+      { id: 'jar', name: 'Mason jar', w: 300, h: 400, r: '46px 46px 60px 60px', swatch: '#cfe8e1', mini: '9px', fh: 446,
+        bg: 'radial-gradient(ellipse at 50% 85%, rgba(246,200,120,.55), rgba(0,0,0,0) 55%), linear-gradient(90deg, rgba(190,222,214,.95), rgba(238,249,245,.97) 30%, rgba(216,237,231,.95) 70%, rgba(184,216,208,.97))',
+        shade: 'linear-gradient(90deg, rgba(0,0,0,.08), rgba(0,0,0,0) 20%, rgba(0,0,0,0) 80%, rgba(0,0,0,.1))',
+        edge: 'inset 0 0 0 2px rgba(255,255,255,.6), inset 0 0 0 3px rgba(120,160,150,.35)' }
+    ];
+    const foot = { laptop: [584, 366, '3px'], notebook: [359, 440, '2px 5px 5px 2px'], album: [440, 482, '2px'], suitcase: [330, 474, '6px'], phone: [220, 440, '7px'], tablet: [300, 420, '5px'], journal: [370, 480, '1px'], parchment: [400, 470, '1px'], postcard: [540, 340, '2px'] };
+    this.objs.forEach((o) => {
+      if (!o.clip) { o.clip = 'none'; }
+      const f = foot[o.id];
+      if (f) { o.fw = o.fw || f[0]; o.fh = o.fh || f[1]; o.mini = o.mini || f[2]; }
+    });
+    this.seed = () => ({
+      journal: [{ id: 'g1', kind: 'pink02', x: 78, y: 84, rot: 10, z: 1 }],
+      album: [{ id: 'm1', kind: 'kawaii06', x: 84, y: 12, rot: 12, z: 1 }],
+      notebook: [{ id: 'c1', kind: 'pink15', x: 66, y: 66, rot: 9, z: 1 }],
+      parchment: [{ id: 'h1', kind: 'vintage02', x: 82, y: 14, rot: -8, z: 1 }],
+      postcard: [{ id: 'k1', kind: 'vintage06', x: 40, y: 88, rot: -10, z: 1 }],
+      laptop: [
+        { id: 'a1', kind: 'kawaii01', x: 22, y: 30, rot: -10, z: 1 },
+        { id: 'a2', kind: 'cats05', x: 72, y: 26, rot: 8, z: 2 },
+        { id: 'a3', kind: 'pink13', x: 58, y: 68, rot: -6, z: 3 },
+        { id: 'a4', kind: 'kawaii06', x: 30, y: 74, rot: 12, z: 4 },
+        { id: 'a5', kind: 'kawaii07', x: 92, y: 88, rot: 4, z: 5 }
+      ],
+      tablet: [],
+      phone: [{ id: 'b1', kind: 'pink11', x: 58, y: 48, rot: -8, z: 1 }],
+      suitcase: []
+    });
+    this.mirrorStars = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + 0.2;
+      const sz = i % 3 === 0 ? 14 : 9;
+      this.mirrorStars.push({ x: Math.round(215 + Math.cos(a) * 190), y: Math.round(215 + Math.sin(a) * 190), s: sz, h: sz / 2 });
+    }
+    this.z = 10;
+    this.uid = 100;
+    this.drag = null;
+    this.state = { obj: 'journal', placed: this.seed(), dragging: null, texts: { journal: '', parchment: '', postcard: '' }, writing: false, photo: null, pack: 'pink', finish: 'matte', sel: null, sheetOpen: false, carrying: null, gx: 0, gy: 0, peel: null };
+  }
+
+  ac() {
+    if (this.state.sound === false) { return null; }
+    try {
+      if (!this.actx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) { return null; }
+        this.actx = new C();
+        const sr = this.actx.sampleRate;
+        const len = Math.floor(sr * 2);
+        const buf = this.actx.createBuffer(1, len, sr);
+        const d = buf.getChannelData(0);
+        let tail = 0;
+        for (let i = 0; i < len; i++) {
+          if (Math.random() < 0.0016) { tail = (0.12 + Math.random() * 0.22) * (Math.random() < 0.5 ? -1 : 1); }
+          d[i] = (Math.random() * 2 - 1) * 0.035 + tail;
+          tail *= 0.94;
+        }
+        this.crackleBuf = buf;
+        const nb = this.actx.createBuffer(1, Math.floor(sr * 0.4), sr);
+        const nd = nb.getChannelData(0);
+        for (let i = 0; i < nd.length; i++) { nd[i] = Math.random() * 2 - 1; }
+        this.noiseBuf = nb;
+      }
+      if (this.actx.state === 'suspended') { this.actx.resume(); }
+      return this.actx;
+    } catch (err) { return null; }
+  }
+
+  grain(t, amp, f, q, len) {
+    const c = this.actx;
+    const src = c.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = f;
+    bp.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.0015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(bp); bp.connect(g); g.connect(this.sfxBus());
+    src.start(t, Math.random() * 0.3);
+    src.stop(t + len + 0.02);
+  }
+
+  sfxBus() {
+    const c = this.actx;
+    if (!this.bus) {
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5200;
+      lp.Q.value = 0.4;
+      const comp = c.createDynamicsCompressor();
+      comp.threshold.value = -20;
+      comp.ratio.value = 3;
+      lp.connect(comp); comp.connect(c.destination);
+      this.bus = lp;
+    }
+    return this.bus;
+  }
+
+  peelStart() {
+    const c = this.ac();
+    if (!c) { return; }
+    this.peelStop();
+    this.grainRate = 6;
+    this.grainNext = c.currentTime;
+    this.grainTimer = setInterval(() => {
+      const cc = this.actx;
+      if (!cc) { return; }
+      const now = cc.currentTime;
+      const until = now + 0.05;
+      if (this.grainNext < now) { this.grainNext = now; }
+      while (this.grainNext < until) {
+        const r = this.grainRate;
+        const t = this.grainNext;
+        const lvl = Math.min(1, r / 90);
+        this.grain(t, (0.05 + Math.random() * 0.07) * (0.5 + lvl * 0.7), 1500 + Math.random() * 2300, 3 + Math.random() * 4, 0.006 + Math.random() * 0.016);
+        if (Math.random() < 0.35) { this.grain(t + 0.002, 0.03 + lvl * 0.04, 650 + Math.random() * 350, 2.5, 0.02 + Math.random() * 0.02); }
+        this.grainNext += (-Math.log(1 - Math.random())) / Math.max(4, r);
+      }
+    }, 20);
+  }
+
+  peelLevel(x) {
+    const v = Math.max(0, Math.min(1, x));
+    this.grainRate = 6 + v * v * 130;
+  }
+
+  peelStop() {
+    if (this.grainTimer) { clearInterval(this.grainTimer); this.grainTimer = null; }
+  }
+
+  burst(opts) {
+    const c = this.ac();
+    if (!c) { return; }
+    const t = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const f = c.createBiquadFilter();
+    f.type = opts.type;
+    f.frequency.setValueAtTime(opts.f0, t);
+    f.frequency.exponentialRampToValueAtTime(opts.f1, t + opts.dur);
+    f.Q.value = opts.q || 0.8;
+    const g = c.createGain();
+    g.gain.setValueAtTime(opts.vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + opts.dur);
+    src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start(t);
+    src.stop(t + opts.dur + 0.05);
+    if (opts.tone) {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(opts.tone, t);
+      o.frequency.exponentialRampToValueAtTime(opts.tone * 0.55, t + opts.dur);
+      const og = c.createGain();
+      og.gain.setValueAtTime(opts.toneVol, t);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + opts.dur);
+      o.connect(og); og.connect(c.destination);
+      o.start(t); o.stop(t + opts.dur + 0.05);
+    }
+  }
+
+  popSound() {
+    this.peelStop();
+    const c = this.ac();
+    if (!c) { return; }
+    const t = c.currentTime;
+    for (let i = 0; i < 9; i++) {
+      const tt = t + i * 0.006 + Math.random() * 0.004;
+      this.grain(tt, 0.09 + Math.random() * 0.06 - i * 0.007, 1700 + Math.random() * 2200, 4 + Math.random() * 3, 0.008 + Math.random() * 0.012);
+    }
+    this.grain(t + 0.05, 0.06, 520, 1.5, 0.07);
+  }
+
+  stickSound() {
+    const c = this.ac();
+    if (!c) { return; }
+    const t = c.currentTime;
+    this.grain(t, 0.22, 240, 0.9, 0.07);
+    this.grain(t + 0.004, 0.08, 900, 1.2, 0.04);
+    for (let i = 0; i < 5; i++) {
+      const tt = t + 0.06 + i * 0.028 + Math.random() * 0.012;
+      this.grain(tt, 0.025 + Math.random() * 0.02, 1300 + Math.random() * 1200, 3, 0.01 + Math.random() * 0.01);
+    }
+  }
+
+  say(msg) {
+    if (this.toastT) { clearTimeout(this.toastT); }
+    this.setState({ toast: msg });
+    this.toastT = setTimeout(() => { this.toastT = null; this.setState({ toast: null }); }, 2600);
+  }
+
+  exportImg(e, mode) {
+    const root = e.currentTarget.closest('[data-root]');
+    const node = root ? root.querySelector('.paper') : null;
+    const lib = window.htmlToImage;
+    if (!node || !lib) { this.say('saving isn\'t available here'); return; }
+    const objId = this.state.obj;
+    const name = 'sticker-studio-' + objId;
+    this.setState({ sel: null });
+    const opts = {
+      pixelRatio: 2,
+      backgroundColor: '#fbf8f2',
+      filter: (n) => !(n.classList && (n.classList.contains('nocap') || n.classList.contains('hint')))
+    };
+    const wait = new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const toBlob = (type) => lib.toCanvas(node, opts).then((c) => new Promise((res, rej) => {
+      c.toBlob((bl) => (bl ? res(bl) : rej(new Error('empty'))), type, 0.92);
+    }));
+    const offer = (blob, ext) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name + '.' + ext;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.say('downloaded ' + ext);
+    };
+    this.say(mode === 'share' ? 'getting it ready…' : 'preparing…');
+    wait.then(() => {
+      if (mode === 'png') { return toBlob('image/png').then((bl) => offer(bl, 'png')); }
+      if (mode === 'jpeg') { return toBlob('image/jpeg').then((bl) => offer(bl, 'jpg')); }
+      return toBlob('image/png').then((blob) => {
+        const file = new File([blob], name + '.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          return navigator.share({ files: [file], title: 'my sticker studio' }).then(() => this.say('shared ♡')).catch(() => offer(blob, 'png'));
+        }
+        if (navigator.clipboard && window.ClipboardItem) {
+          return navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })])
+            .then(() => this.say('copied! paste it anywhere'))
+            .catch(() => offer(blob, 'png'));
+        }
+        return offer(blob, 'png');
+      });
+    }).catch(() => { this.say('couldn\'t save this one, try again'); });
+  }
+
+  record() {
+    this.past = this.past || [];
+    this.past.push(this.state.placed);
+    if (this.past.length > 80) { this.past.shift(); }
+    this.future = [];
+  }
+
+  undo() {
+    this.past = this.past || [];
+    const now = JSON.stringify(this.state.placed);
+    while (this.past.length) {
+      const prev = this.past.pop();
+      if (JSON.stringify(prev) !== now) {
+        this.future = this.future || [];
+        this.future.push(this.state.placed);
+        this.setState({ placed: prev, sel: null });
+        return;
+      }
+    }
+  }
+
+  redo() {
+    this.future = this.future || [];
+    if (!this.future.length) { return; }
+    this.past = this.past || [];
+    this.past.push(this.state.placed);
+    this.setState({ placed: this.future.pop(), sel: null });
+  }
+
+  update(objId, fn) {
+    const placed = Object.assign({}, this.state.placed);
+    placed[objId] = fn(placed[objId] || []);
+    this.setState({ placed: placed });
+  }
+
+  renderVals() {
+    const cur = this.state.obj;
+    const obj = this.objs.find((o) => o.id === cur);
+    const list = this.state.placed[cur] || [];
+    const size = this.props.stickerSize ?? 64;
+    const outline = 'drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)';
+
+    const finishOf = (f, hue) => ({
+      glitter: f === 'glitter',
+      hue: hue
+    });
+    const placed = list.map((p) => {
+      const lifted = this.state.dragging === p.id;
+      const isSel = this.state.sel === p.id;
+      const d = this.defs[p.kind];
+      const sc = (p.s || 1) * (lifted ? 1.1 : 1);
+      const f = p.finish || 'matte';
+      return Object.assign({
+        x: p.x, y: p.y, rot: p.rot, z: p.z,
+        src: d.src,
+        mask: 'url(' + d.src + ')',
+        w: d.r >= 1 ? size : Math.round(size * d.r),
+        h: d.r >= 1 ? Math.round(size / d.r) : size,
+        sheen: Math.round(p.x * 2 + p.y) + '% 50%',
+        label: d.name + ' sticker. Drag to move, tap to select, double-click to remove.',
+        sx: (p.flip ? -sc : sc),
+        sy: sc,
+        ring: isSel ? '2px dashed rgba(58,46,36,.55)' : '0 solid transparent',
+        isSel: isSel,
+        trans: this.state.rotating === p.id ? 'none' : 'transform .14s ease, filter .14s ease',
+        rotDown: (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const el = e.currentTarget;
+          const btn = el.closest('.stk');
+          const r = btn.getBoundingClientRect();
+          if (el.setPointerCapture) { el.setPointerCapture(e.pointerId); }
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const a0 = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
+          this.record();
+          this.rotDrag = { id: p.id, cx: cx, cy: cy, last: a0, rot: p.rot };
+          this.setState({ rotating: p.id });
+        },
+        rotMove: (e) => {
+          const rd = this.rotDrag;
+          if (!rd || rd.id !== p.id) { return; }
+          e.stopPropagation();
+          const a = Math.atan2(e.clientY - rd.cy, e.clientX - rd.cx) * 180 / Math.PI;
+          let d = a - rd.last;
+          if (d > 180) { d -= 360; }
+          if (d < -180) { d += 360; }
+          rd.last = a;
+          rd.rot += d;
+          let out = Math.round(rd.rot * 10) / 10;
+          if (e.shiftKey) { out = Math.round(rd.rot / 15) * 15; }
+          if (this.rotFrame) { return; }
+          this.rotFrame = requestAnimationFrame(() => {
+            this.rotFrame = null;
+            const cur2 = this.rotDrag ? (e.shiftKey ? Math.round(this.rotDrag.rot / 15) * 15 : Math.round(this.rotDrag.rot * 10) / 10) : out;
+            this.update(cur, (arr) => arr.map((q) => (q.id === p.id ? Object.assign({}, q, { rot: cur2 }) : q)));
+          });
+        },
+        rotUp: (e) => { e.stopPropagation(); this.rotDrag = null; this.setState({ rotating: null }); },
+        filter: outline + (lifted ? ' drop-shadow(0 12px 12px rgba(60,40,20,.3))' : ' drop-shadow(0 2px 3px rgba(60,40,20,.3))'),
+        down: (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const el = e.currentTarget;
+          const surf = el.closest('[data-surface]').getBoundingClientRect();
+          if (el.setPointerCapture) { el.setPointerCapture(e.pointerId); }
+          this.record();
+          this.drag = { id: p.id, sx: e.clientX, sy: e.clientY, ox: p.x, oy: p.y, w: surf.width, h: surf.height };
+          this.z += 1;
+          const top = this.z;
+          this.update(cur, (arr) => arr.map((q) => (q.id === p.id ? Object.assign({}, q, { z: top }) : q)));
+          this.setState({ dragging: p.id, sel: p.id });
+        },
+        move: (e) => {
+          const dd = this.drag;
+          if (!dd || dd.id !== p.id) { return; }
+          const nx = Math.max(-20, Math.min(120, dd.ox + ((e.clientX - dd.sx) / dd.w) * 100));
+          const ny = Math.max(-20, Math.min(120, dd.oy + ((e.clientY - dd.sy) / dd.h) * 100));
+          this.update(cur, (arr) => arr.map((q) => (q.id === p.id ? Object.assign({}, q, { x: nx, y: ny }) : q)));
+        },
+        up: () => {
+          this.drag = null;
+          this.setState({ dragging: null });
+        },
+        remove: () => {
+          this.record();
+          this.update(cur, (arr) => arr.filter((q) => q.id !== p.id));
+          this.setState({ sel: null });
+        }
+      }, finishOf(f, Math.round(p.x * 3 + p.y * 2)));
+    });
+
+    const selItem = list.find((q) => q.id === this.state.sel) || null;
+    const editSel = (fn) => {
+      this.record();
+      const id = this.state.sel;
+      this.update(cur, (arr) => arr.map((q) => (q.id === id ? Object.assign({}, q, fn(q)) : q)));
+    };
+    const finishes = ['matte', 'glitter'];
+
+    const objects = this.objs.map((o) => {
+      const sel = o.id === cur;
+      const k = 30 / Math.max(o.w, o.h);
+      return {
+        name: o.name,
+        swatch: o.swatch,
+        mw: Math.max(8, Math.round(o.w * k)),
+        mh: Math.max(8, Math.round(o.h * k)),
+        mr: o.mini || '4px',
+        selected: sel ? 'true' : 'false',
+        tabBg: sel ? '#3a2e24' : 'transparent',
+        tabFg: sel ? '#fbf6ec' : '#3a2e24',
+        border: sel ? '#3a2e24' : '#cdbfa8',
+        pick: () => { this.drag = null; this.setState({ obj: o.id, dragging: null, sel: null, carrying: null }); }
+      };
+    });
+    const fw = obj.fw || obj.w;
+    const fh = obj.fh || obj.h;
+    const fit = Math.min(1.6, 610 / fw, 560 / fh);
+
+    const themes = {
+      pink: { env: '#f9dbe4', flap: '#f3c3d3', fg: '#a84866', seal: '#e57b9c', font: "'Homemade Apple', cursive", size: 15, paper: 'repeating-linear-gradient(180deg, rgba(232,140,170,.14) 0 1px, rgba(0,0,0,0) 1px 30px), #fff7f9', title: 'coquette' },
+      kawaii: { env: '#fdf0c4', flap: '#f8df8e', fg: '#9a6a1e', seal: '#f4a7b9', font: "'Fredoka', sans-serif", size: 17, paper: 'radial-gradient(circle, rgba(244,167,185,.35) 1.5px, rgba(0,0,0,0) 2px) 0 0 / 22px 22px, #fffbea', title: 'kawaii' },
+      lilac: { env: '#e6dcf6', flap: '#d3c2ef', fg: '#6b4fa0', seal: '#a98bd9', font: "'Instrument Serif', serif", size: 21, paper: 'linear-gradient(160deg, #f6f1ff, #ebe2fb)', title: 'lilac' },
+      vintage: { env: '#d9c09a', flap: '#c8a87b', fg: '#5a3e28', seal: '#a8452f', font: "'Instrument Serif', serif", size: 21, paper: 'radial-gradient(circle, rgba(120,80,30,.12) 1px, rgba(0,0,0,0) 1.6px) 0 0 / 15px 17px, linear-gradient(160deg, #e7d5b5, #d9c19a)', title: 'vintage' },
+      cats: { env: '#dde6ea', flap: '#c7d5dc', fg: '#475a66', seal: '#8fa6b3', font: "'Fredoka', sans-serif", size: 17, paper: 'repeating-linear-gradient(90deg, rgba(143,166,179,.12) 0 12px, rgba(0,0,0,0) 12px 24px), #f5f8f9', title: 'cats' },
+      baddie: { env: 'radial-gradient(ellipse 4px 3px at 30% 30%, #2a1a1e 60%, rgba(0,0,0,0) 70%) 0 0 / 18px 16px, radial-gradient(ellipse 3px 4px at 70% 70%, #2a1a1e 60%, rgba(0,0,0,0) 70%) 0 0 / 18px 16px, #ef8fb0', flap: '#2a1a1e', fg: '#ffffff', seal: '#ef8fb0', font: "'Instrument Serif', serif", size: 21, paper: 'linear-gradient(160deg, #ffe6ee, #f9cfdd)', title: 'baddie' },
+      plants: { env: '#dfe8d2', flap: '#c5d6b3', fg: '#4a6a3a', seal: '#7aa36a', font: "'Homemade Apple', cursive", size: 13, paper: 'repeating-linear-gradient(0deg, rgba(122,163,106,.1) 0 1px, rgba(0,0,0,0) 1px 26px), repeating-linear-gradient(90deg, rgba(122,163,106,.1) 0 1px, rgba(0,0,0,0) 1px 26px), #f7f4ea', title: 'plants' },
+      cozy: { env: '#f3e6d6', flap: '#e7d2b9', fg: '#7a5a3e', seal: '#c9a27a', font: "'Homemade Apple', cursive", size: 13, paper: 'repeating-linear-gradient(180deg, rgba(160,120,80,.12) 0 1px, rgba(0,0,0,0) 1px 30px), #fdf8f0', title: 'slow days' },
+      celestial: { env: 'radial-gradient(circle, rgba(255,255,255,.8) 0 .7px, rgba(0,0,0,0) 1.2px) 0 0 / 13px 11px, linear-gradient(160deg, #2b3463, #1a1f3e)', flap: '#d8b763', fg: '#f3d98a', seal: '#f3d98a', font: "'Instrument Serif', serif", size: 17, paper: 'radial-gradient(circle, rgba(255,255,255,.75) 0 .8px, rgba(0,0,0,0) 1.3px) 0 0 / 29px 23px, linear-gradient(160deg, #252c57, #141831)', title: 'celestial', dark: true },
+      desiart: { env: '#f6d7b0', flap: '#eba04c', fg: '#8a2e1e', seal: '#c0392b', font: "'Instrument Serif', serif", size: 17, paper: 'radial-gradient(circle, rgba(235,160,76,.25) 2px, rgba(0,0,0,0) 2.6px) 0 0 / 26px 26px, linear-gradient(160deg, #fff4e2, #fbe3c3)', title: 'desi art' },
+      bling: { env: 'linear-gradient(160deg, #ecd07a, #b8893a)', flap: '#7a1f2b', fg: '#3a1a10', seal: '#7a1f2b', font: "'Instrument Serif', serif", size: 17, paper: 'radial-gradient(circle, rgba(212,170,80,.3) 1px, rgba(0,0,0,0) 1.6px) 0 0 / 14px 14px, linear-gradient(160deg, #faf1ec, #f1e2da)', title: 'desi bling' },
+      mermaid: { env: 'linear-gradient(160deg, #a8dccf, #6fb3c9)', flap: '#d3f0e9', fg: '#1f4a5a', seal: '#f2c9d6', font: "'Homemade Apple', cursive", size: 13, paper: 'radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.7), rgba(0,0,0,0) 40%), linear-gradient(160deg, #eaf7f4, #cfe8ef)', title: 'mermaid' },
+      fairy: { env: 'radial-gradient(circle, rgba(255,255,255,.7) 0 .8px, rgba(0,0,0,0) 1.4px) 0 0 / 11px 13px, linear-gradient(160deg, #efe0f3, #d9e6f2 55%, #f3e3ea)', flap: '#e7d3ee', fg: '#6a4f7a', seal: '#d6a8c8', font: "'Homemade Apple', cursive", size: 13, paper: 'radial-gradient(circle, rgba(255,255,255,.8) 0 1px, rgba(0,0,0,0) 1.6px) 0 0 / 23px 19px, linear-gradient(160deg, #f6eef8, #eef3f8 55%, #f8eef1)', title: 'fairycore' },
+      goth: { env: 'linear-gradient(160deg, #3b2f4a, #1d1724)', flap: '#5a4670', fg: '#e8dcf2', seal: '#a88bd0', font: "'Instrument Serif', serif", size: 17, paper: 'radial-gradient(ellipse at 30% 10%, rgba(168,139,208,.25), rgba(0,0,0,0) 50%), linear-gradient(160deg, #2c2338, #15111b)', title: 'whimsigoth', dark: true },
+      y2k: { env: 'linear-gradient(160deg, #2a2a2e, #0f0f12)', flap: 'linear-gradient(160deg, #c9ccd6, #7c8090 50%, #e6e8ee)', fg: '#e9ecf4', seal: '#c9ccd6', font: "'DM Mono', monospace", size: 15, paper: 'radial-gradient(ellipse at 30% 20%, #2a2b33, #0d0d10)', title: 'y2k' }
+    };
+    const openPk = this.packs.find((pk) => pk.id === this.state.pack) || this.packs[0];
+    const th = themes[openPk.id];
+    const rootPos = (e) => {
+      const root = e.currentTarget.closest('[data-root]');
+      const r = root.getBoundingClientRect();
+      const k = r.width / 1200;
+      return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
+    };
+    const popOff = (k, g) => {
+      this.popSound();
+      if (this.closeT) { clearTimeout(this.closeT); }
+      this.setState({ peel: null, carrying: k, gx: g.x, gy: g.y, sheetClosing: true, peeledK: k });
+      this.closeT = setTimeout(() => {
+        this.closeT = null;
+        this.setState({ sheetOpen: false, sheetClosing: false, peeledK: null });
+      }, 1000);
+    };
+    const pv = (k) => {
+      const pe = this.state.peel;
+      if (!pe || pe.k !== k) { return { th: 0, xf: 184 }; }
+      const rad = pe.th * Math.PI / 180;
+      const ex = 65 * (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad)));
+      return { th: pe.th, xf: Math.round((92 + ex - pe.p * 2 * ex) * 10) / 10 };
+    };
+    const sheet = openPk.kinds.map((k) => {
+      const d = this.defs[k];
+      return Object.assign({
+        src: d.src,
+        mask: 'url(' + d.src + ')',
+        label: 'Peel the ' + d.name.toLowerCase() + ' sticker',
+        isPeel: !!this.state.peel && this.state.peel.k === k,
+        flat: !(this.state.peel && this.state.peel.k === k),
+        gapOp: this.state.peeledK === k ? 0.14 : 1,
+        th: pv(k).th,
+        nth: -pv(k).th,
+        ga: pv(k).th + 90,
+        xf: pv(k).xf,
+        stuck: Math.round((184 - pv(k).xf) * 10) / 10,
+        key: (e) => {
+          if (e.detail !== 0) { return; }
+          const g = rootPos(e);
+          popOff(k, g);
+        },
+        pdown: (e) => {
+          e.preventDefault();
+          const el = e.currentTarget;
+          const box = el.querySelector('.pbox').getBoundingClientRect();
+          const cx = box.left + box.width / 2;
+          const cy = box.top + box.height / 2;
+          const ang = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
+          const th = Math.round(ang / 45) * 45;
+          const rad = th * Math.PI / 180;
+          if (el.setPointerCapture) { el.setPointerCapture(e.pointerId); }
+          this.peelStart();
+          this.peelLevel(0.08);
+          this.peelDrag = { k: k, th: th, sx: e.clientX, sy: e.clientY, ks: box.width / 130, ex: 65 * (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad))), moved: false, el: el };
+          this.setState({ peel: { k: k, th: th, p: 0.04 } });
+        },
+        pmove: (e) => {
+          const pd = this.peelDrag;
+          if (!pd || pd.k !== k || pd.anim) { return; }
+          const d = Math.hypot(e.clientX - pd.sx, e.clientY - pd.sy) / pd.ks;
+          const p = Math.min(1, 0.04 + d / (2 * pd.ex * 1.25));
+          if (d > 4) { pd.moved = true; }
+          if (p >= 0.72) {
+            const g = rootPos(e);
+            pd.anim = true;
+            const t0 = performance.now();
+            const step = (t) => {
+              const u = Math.min(1, (t - t0) / 320);
+              const q = p + (1 - p) * (1 - Math.pow(1 - u, 2));
+              if (u < 1) { this.peelLevel(0.7 + u * 0.3); this.setState({ peel: { k: k, th: pd.th, p: q } }); requestAnimationFrame(step); }
+              else { this.peelDrag = null; popOff(k, g); }
+            };
+            requestAnimationFrame(step);
+            return;
+          }
+          const sp = Math.min(1, Math.abs(p - (pd.p || 0)) * 14);
+          this.peelLevel(0.15 + sp * 0.85);
+          pd.p = p;
+          if (this.peelFrame) { return; }
+          this.peelFrame = requestAnimationFrame(() => {
+            this.peelFrame = null;
+            if (this.peelDrag) { this.setState({ peel: { k: k, th: pd.th, p: pd.p } }); }
+          });
+        },
+        pup: (e) => {
+          const pd = this.peelDrag;
+          if (!pd || pd.k !== k || pd.anim) { return; }
+          const g = rootPos(e);
+          const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const from = pd.p || 0.04;
+          const toCarry = !pd.moved;
+          if (reduce) {
+            this.peelDrag = null;
+            if (toCarry) { popOff(k, g); } else { this.peelStop(); this.setState({ peel: null }); }
+            return;
+          }
+          pd.anim = true;
+          const t0 = performance.now();
+          const dur = toCarry ? 900 : 260;
+          const to = toCarry ? 1 : 0;
+          const step = (t) => {
+            const u = Math.min(1, (t - t0) / dur);
+            const ease = toCarry ? (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2) : (1 - Math.pow(1 - u, 3));
+            const p = from + (to - from) * ease;
+            if (u < 1) {
+              if (toCarry) { this.peelLevel(0.2 + ease * 0.8); } else { this.peelLevel(0.05); }
+              this.setState({ peel: { k: k, th: pd.th, p: p } });
+              requestAnimationFrame(step);
+            } else {
+              this.peelDrag = null;
+              if (toCarry) { popOff(k, g); } else { this.peelStop(); this.setState({ peel: null }); }
+            }
+          };
+          requestAnimationFrame(step);
+        }
+      }, finishOf(this.state.finish, 0));
+    });
+    const envelopes = this.packs.map((pk) => {
+      const t = themes[pk.id];
+      return {
+        name: t.title,
+        count: pk.kinds.length + ' stickers',
+        env: t.env, flap: t.flap, fg: t.fg, lbg: pk.id === 'baddie' ? '#2a1a1e' : 'transparent', seal: t.seal, font: t.font, size: Math.round(t.size * 0.78),
+        label: 'Open the ' + t.title + ' sticker sheet',
+        open: () => { this.setState({ pack: pk.id, sheetOpen: true, carrying: null }); }
+      };
+    });
+    const finishTabs = finishes.map((fn) => {
+      const on = fn === this.state.finish;
+      return { name: fn, pressed: on ? 'true' : 'false', bg: on ? '#3a2e24' : 'rgba(255,255,255,.7)', fg: on ? '#fffdf8' : '#3a2e24', pick: () => { this.setState({ finish: fn }); } };
+    });
+    const carryDef = this.state.carrying ? this.defs[this.state.carrying] : null;
+    const gsz = Math.round(size * 1.15);
+
+    const n = list.length;
+    return {
+      obj: obj,
+      fit: Math.round(fit * 1000) / 1000,
+      placed: placed,
+      objects: objects,
+      sheet: sheet,
+      envelopes: envelopes,
+      sheetOpen: this.state.sheetOpen,
+      sheetTitle: th.title,
+      sheetPaper: th.paper,
+      sheetFont: th.font,
+      sheetFg: (openPk.id === 'y2k' || th.dark) ? '#eef0f8' : (openPk.id === 'baddie' ? '#2a1a1e' : th.fg),
+      sheetCount: openPk.kinds.length + ' stickers',
+      veilCls: this.state.sheetClosing ? 'veil closing' : 'veil',
+      closeSheet: () => { if (this.closeT) { clearTimeout(this.closeT); this.closeT = null; } this.setState({ sheetOpen: false, sheetClosing: false, peeledK: null }); },
+      carrying: !!carryDef,
+      carrySrc: carryDef ? carryDef.src : '',
+      carryMask: carryDef ? 'url(' + carryDef.src + ')' : 'none',
+      carryGlitter: !!carryDef && this.state.finish === 'glitter',
+      gx: this.state.gx, gy: this.state.gy, gsz: gsz,
+      objLower: /^(i|Mac)/.test(obj.name) ? obj.name : obj.name.toLowerCase(),
+      carryMove: (e) => { const g = rootPos(e); this.setState({ gx: g.x, gy: g.y }); },
+      carryDrop: (e) => {
+        const surf = e.currentTarget.closest('[data-root]').querySelector('[data-surface]');
+        const r = surf ? surf.getBoundingClientRect() : null;
+        const kind = this.state.carrying;
+        if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+          this.uid += 1;
+          this.z += 1;
+          const st = { id: 'n' + this.uid, kind: kind, x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100, rot: Math.round(-12 + Math.random() * 24), z: this.z, s: 1, flip: false, finish: this.state.finish };
+          this.record();
+          this.update(cur, (arr) => arr.concat([st]));
+          this.stickSound();
+          this.setState({ carrying: null, sel: st.id });
+        } else {
+          this.setState({ carrying: null });
+        }
+      },
+      hasToast: !!this.state.toast,
+      toast: this.state.toast || '',
+      savePng: (e) => { this.exportImg(e, 'png'); },
+      saveJpg: (e) => { this.exportImg(e, 'jpeg'); },
+      shareImg: (e) => { this.exportImg(e, 'share'); },
+      canUndo: !!(this.past && this.past.length),
+      undoBtn: () => { this.undo(); },
+      redoBtn: () => { this.redo(); },
+      onKey: (e) => {
+        const tag = e.target && e.target.tagName;
+        if (tag === 'TEXTAREA' || tag === 'INPUT') { return; }
+        if (!(e.ctrlKey || e.metaKey)) { return; }
+        const k = (e.key || '').toLowerCase();
+        if (k === 'z' && !e.shiftKey) { e.preventDefault(); this.undo(); }
+        else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); this.redo(); }
+      },
+      hasPreview: !!this.state.preview,
+      previewSrc: this.state.preview || '',
+      previewExt: this.state.previewExt || 'png',
+      closePreview: () => { if (this.state.preview) { URL.revokeObjectURL(this.state.preview); } this.setState({ preview: null }); },
+      soundOn: this.state.sound !== false,
+      soundOff: this.state.sound === false,
+      soundPressed: this.state.sound !== false ? 'true' : 'false',
+      barCls: this.state.sound !== false ? 'bar on' : 'bar',
+      trackBg: this.state.sound !== false ? '#3a2e24' : '#d9cfc0',
+      knobX: this.state.sound !== false ? 14 : 2,
+      toggleSound: () => { const on = this.state.sound === false; if (!on) { this.peelStop(); } this.setState({ sound: on }, () => { if (on) { this.stickSound(); } }); },
+      deselect: () => { if (this.state.sel) { this.setState({ sel: null }); } },
+      cancelCarry: () => { this.setState({ carrying: null }); },
+      finishTabs: finishTabs,
+      hasSel: !!selItem,
+      noSel: !selItem,
+      selName: selItem ? this.defs[selItem.kind].name.toLowerCase() : '',
+      selFinish: selItem ? (selItem.finish || 'matte') : 'matte',
+      shrink: () => { editSel((q) => ({ s: Math.max(0.5, Math.round(((q.s || 1) - 0.15) * 100) / 100) })); },
+      grow: () => { editSel((q) => ({ s: Math.min(2.2, Math.round(((q.s || 1) + 0.15) * 100) / 100) })); },
+      flip: () => { editSel((q) => ({ flip: !q.flip })); },
+      rotL: () => { editSel((q) => ({ rot: Math.round(q.rot) - 15 })); },
+      rotR: () => { editSel((q) => ({ rot: Math.round(q.rot) + 15 })); },
+      selRot: selItem ? (((Math.round(selItem.rot) % 360) + 360) % 360) + '°' : '',
+      cycleFinish: () => { editSel((q) => ({ finish: finishes[(finishes.indexOf(q.finish === 'glitter' ? 'glitter' : 'matte') + 1) % 2] })); },
+      removeSel: () => { const id = this.state.sel; this.update(cur, (arr) => arr.filter((q) => q.id !== id)); this.setState({ sel: null }); },
+      size: size,
+      rings: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      isLaptop: cur === 'laptop',
+      isTablet: cur === 'tablet',
+      isPhone: cur === 'phone',
+      isNotebook: cur === 'notebook',
+      isAlbum: cur === 'album',
+      hasPhoto: !!this.state.photo,
+      noPhoto: !this.state.photo,
+      showPhotoHint: cur === 'album' && !this.state.photo,
+      photoSrc: this.state.photo || '',
+      photoLabel: this.state.photo ? 'change photo' : 'add your photo',
+      pickPhoto: (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) { return; }
+        if (this.photoUrl) { URL.revokeObjectURL(this.photoUrl); }
+        this.photoUrl = URL.createObjectURL(f);
+        this.setState({ photo: this.photoUrl });
+        e.target.value = '';
+      },
+      isSuitcase: cur === 'suitcase',
+      isPouch: cur === 'pouch',
+      isMirror: cur === 'mirror',
+      isCork: cur === 'cork',
+      isTrunk: cur === 'trunk',
+      isPassport: cur === 'passport',
+      isTote: cur === 'tote',
+      isJar: cur === 'jar',
+      mirrorStars: this.mirrorStars,
+      marigolds: [{ x: 46, y: 46 }, { x: 514, y: 46 }, { x: 46, y: 314 }, { x: 514, y: 314 }, { x: 180, y: 314 }, { x: 380, y: 314 }],
+      isJournal: cur === 'journal',
+      isPostcard: cur === 'postcard',
+      isWritable: !!obj.ink,
+      ink: obj.ink || { top: 0, left: 0, w: 0, h: 0, color: '#000', label: '', placeholder: '' },
+      inkText: this.state.texts[cur] || '',
+      showHint: !!obj.ink && !this.state.writing && !(this.state.texts[cur] || ''),
+      writeInk: (e) => { const t = Object.assign({}, this.state.texts); t[cur] = e.target.value; this.setState({ texts: t }); },
+      inkFocus: () => { this.setState({ writing: true }); },
+      inkBlur: () => { this.setState({ writing: false }); },
+      countLabel: n + (n === 1 ? ' sticker on the ' : ' stickers on the ') + (/^(i|Mac)/.test(obj.name) ? obj.name : obj.name.toLowerCase()),
+      peelAll: () => { this.record(); this.update(cur, () => []); this.setState({ sel: null }); },
+      resetAll: () => { this.record(); this.drag = null; this.setState({ placed: this.seed(), dragging: null, texts: { journal: '', parchment: '', postcard: '' }, writing: false, photo: null, sel: null, sheetOpen: false, carrying: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
