@@ -4,7 +4,11 @@ An aesthetic sticker simulation: pick an object, open a sticker pack, peel a sti
 
 ## Screenshots
 
+![Parchment with a handwritten note and stickers](docs/screenshots/parchment.png)
 
+![Journal page decorated with the coquette pack](docs/screenshots/journal.png)
+
+![A downloaded parchment](docs/screenshots/export.jpg)
 
 ## Features
 
