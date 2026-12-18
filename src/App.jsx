@@ -5,6 +5,7 @@ import Stage from './components/Stage.jsx';
 import EnvelopeGrid from './components/EnvelopeGrid.jsx';
 import EditBar from './components/EditBar.jsx';
 import ExportBar from './components/ExportBar.jsx';
+import { EditPill, PhoneTray, TabletBar } from './components/MobileBars.jsx';
 import StickerSheet, { CarriedSticker } from './components/StickerSheet.jsx';
 import useHistory from './hooks/useHistory.js';
 import useAsmr from './hooks/useAsmr.js';
@@ -15,13 +16,19 @@ import { DEFS, PACKS, THEMES } from './data/packs.js';
 import { OBJECTS, seed, emptyTexts, lowerName } from './data/objects.js';
 
 const SIZE = 64; // base sticker size in px
+const TITLE_W = 720; // natural width of the letter-sticker title; narrow phones shrink it to fit
 const FINISHES = ['matte', 'glitter'];
+// Sticker scale limits, shared by the − / + buttons, the corner handles and the wheel.
+const MIN_S = 0.5;
+const MAX_S = 2.2;
+const clampS = (v) => Math.max(MIN_S, Math.min(MAX_S, v));
 
 export default function App() {
-  const { placed, setPlaced, update, record, undo, redo } = useHistory(seed);
+  const { placed, setPlaced, update, record: recordNow, snapshot, recordFrom, undo, redo } = useHistory(seed);
   const [cur, setCur] = useState('journal');
   const [dragging, setDragging] = useState(null);
   const [rotating, setRotating] = useState(null);
+  const [resizing, setResizing] = useState(null);
   const [texts, setTexts] = useState(emptyTexts);
   const [writing, setWriting] = useState(false);
   const [photo, setPhoto] = useState(null);
@@ -38,6 +45,9 @@ export default function App() {
   const drag = useRef(null);
   const rotDrag = useRef(null);
   const rotFrame = useRef(null);
+  const rszDrag = useRef(null);
+  const rszFrame = useRef(null);
+  const wheelRsz = useRef(null);
   const z = useRef(10);
   const uid = useRef(100);
   const closeT = useRef(null);
@@ -45,13 +55,25 @@ export default function App() {
   const photoUrl = useRef(null);
 
   const asmr = useAsmr();
-  const { scale, width: boardW } = useScale();
+  const { layout, scale, width: boardW } = useScale();
 
   const say = (msg) => {
     if (toastT.current) { clearTimeout(toastT.current); }
     setToast(msg);
     toastT.current = setTimeout(() => { toastT.current = null; setToast(null); }, 2600);
   };
+  // A wheel / pinch resize becomes one undo step once it goes quiet; any other change saves it first.
+  const flushWheel = () => {
+    const w = wheelRsz.current;
+    if (!w) { return; }
+    clearTimeout(w.t);
+    wheelRsz.current = null;
+    if (w.changed()) { recordFrom(w.snap); }
+  };
+  const record = () => { flushWheel(); recordNow(); };
+  const scaleOf = (objId, id) => { const q = (snapshot()[objId] || []).find((x) => x.id === id); return q ? (q.s || 1) : 1; };
+  const setScaleOf = (objId, id, v) => update(objId, (arr) => arr.map((q) => (q.id === id ? Object.assign({}, q, { s: v }) : q)));
+
   const exportImg = useExport(cur, say, () => setSel(null));
 
   // A sticker came off the sheet: it follows the cursor, the sheet fades out after ~1 s.
@@ -154,6 +176,64 @@ export default function App() {
       });
     },
     rotUp: (e) => { e.stopPropagation(); rotDrag.current = null; setRotating(null); },
+    // Corner handles: scale from the centre by the ratio of pointer distances to the centre.
+    // Distances are in board units (screen px ÷ the fit-to-window scale).
+    rszDown: (e, p) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const el = e.currentTarget;
+      const r = el.closest('.stk').getBoundingClientRect();
+      if (el.setPointerCapture) { el.setPointerCapture(e.pointerId); }
+      flushWheel();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const d0 = Math.max(1, Math.hypot(e.clientX - cx, e.clientY - cy) / scale);
+      rszDrag.current = { id: p.id, obj: cur, cx: cx, cy: cy, d0: d0, s0: p.s || 1, s: p.s || 1, snap: snapshot() };
+      setResizing(p.id);
+    },
+    rszMove: (e, p) => {
+      const rd = rszDrag.current;
+      if (!rd || rd.id !== p.id) { return; }
+      e.stopPropagation();
+      const d = Math.hypot(e.clientX - rd.cx, e.clientY - rd.cy) / scale;
+      rd.s = clampS(Math.round(rd.s0 * (d / rd.d0) * 100) / 100);
+      if (rszFrame.current) { return; }
+      rszFrame.current = requestAnimationFrame(() => {
+        rszFrame.current = null;
+        const rr = rszDrag.current;
+        if (rr) { setScaleOf(rr.obj, rr.id, rr.s); }
+      });
+    },
+    rszUp: (e) => {
+      e.stopPropagation();
+      const rd = rszDrag.current;
+      rszDrag.current = null;
+      if (rszFrame.current) { cancelAnimationFrame(rszFrame.current); rszFrame.current = null; }
+      if (rd) {
+        setScaleOf(rd.obj, rd.id, rd.s);
+        if (rd.s !== rd.s0) { recordFrom(rd.snap); }
+      }
+      setResizing(null);
+    },
+    // Wheel or trackpad pinch (ctrlKey) over the selected sticker: small steps, same limits.
+    wheel: (e, p) => {
+      e.preventDefault();
+      e.stopPropagation();
+      let w = wheelRsz.current;
+      if (!w || w.id !== p.id || w.obj !== cur) {
+        flushWheel();
+        const s0 = scaleOf(cur, p.id);
+        const objId = cur;
+        w = { id: p.id, obj: objId, s0: s0, s: s0, snap: snapshot(), t: null };
+        w.changed = () => scaleOf(objId, w.id) !== w.s0;
+        wheelRsz.current = w;
+      }
+      const k = e.ctrlKey ? 0.01 : 0.0015;
+      w.s = clampS(w.s * Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * k));
+      setScaleOf(w.obj, w.id, Math.round(w.s * 1000) / 1000);
+      clearTimeout(w.t);
+      w.t = setTimeout(flushWheel, 400);
+    },
   };
 
   const selItem = list.find((q) => q.id === sel) || null;
@@ -162,16 +242,16 @@ export default function App() {
     update(cur, (arr) => arr.map((q) => (q.id === sel ? Object.assign({}, q, fn(q)) : q)));
   };
   const editActions = {
-    shrink: () => { editSel((q) => ({ s: Math.max(0.5, Math.round(((q.s || 1) - 0.15) * 100) / 100) })); },
-    grow: () => { editSel((q) => ({ s: Math.min(2.2, Math.round(((q.s || 1) + 0.15) * 100) / 100) })); },
+    shrink: () => { editSel((q) => ({ s: Math.max(MIN_S, Math.round(((q.s || 1) - 0.15) * 100) / 100) })); },
+    grow: () => { editSel((q) => ({ s: Math.min(MAX_S, Math.round(((q.s || 1) + 0.15) * 100) / 100) })); },
     flip: () => { editSel((q) => ({ flip: !q.flip })); },
     rotL: () => { editSel((q) => ({ rot: Math.round(q.rot) - 15 })); },
     rotR: () => { editSel((q) => ({ rot: Math.round(q.rot) + 15 })); },
     cycleFinish: () => { editSel((q) => ({ finish: FINISHES[(FINISHES.indexOf(q.finish === 'glitter' ? 'glitter' : 'matte') + 1) % 2] })); },
     // Like the original, removing from the edit bar is not recorded as its own undo step.
-    removeSel: () => { update(cur, (arr) => arr.filter((q) => q.id !== sel)); setSel(null); },
-    undo: () => { if (undo()) { setSel(null); } },
-    redo: () => { if (redo()) { setSel(null); } },
+    removeSel: () => { flushWheel(); update(cur, (arr) => arr.filter((q) => q.id !== sel)); setSel(null); },
+    undo: () => { flushWheel(); if (undo()) { setSel(null); } },
+    redo: () => { flushWheel(); if (redo()) { setSel(null); } },
     peelAll: () => { record(); update(cur, () => []); setSel(null); },
     resetAll: () => {
       record();
@@ -255,46 +335,18 @@ export default function App() {
   const countLabel = n + (n === 1 ? ' sticker on the ' : ' stickers on the ') + objLower;
   const openPk = PACKS.find((pk) => pk.id === pack) || PACKS[0];
   const selInfo = selItem
-    ? { name: DEFS[selItem.kind].name.toLowerCase(), finish: selItem.finish || 'matte', rot: (((Math.round(selItem.rot) % 360) + 360) % 360) + '°' }
+    ? { name: DEFS[selItem.kind].name.toLowerCase(), finish: selItem.finish || 'matte', rot: (((Math.round(selItem.rot) % 360) + 360) % 360) + '°', pct: Math.round((selItem.s || 1) * 100) + '%' }
     : null;
 
-  return (
-    // Fit to window: a box the size of the scaled board, centred; the boardW × 840 board is scaled into it from the top left.
-    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#f7f1e6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-    <div style={{ flex: 'none', width: boardW * scale + 'px', height: 840 * scale + 'px' }}>
-    <div style={{ width: boardW + 'px', height: '840px', transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-    <div data-root tabIndex={-1} onKeyDown={onKey} style={{ outline: 'none', position: 'relative', width: boardW + 'px', height: '840px', boxSizing: 'border-box', padding: `${48 - 24 * t}px 56px ${48 - 12 * t}px`, background: '#f7f1e6', fontFamily: "'DM Mono', ui-monospace, monospace", color: '#3a2e24', display: 'flex', flexDirection: 'column', gap: '28px' }}>
-      <div style={{ zoom: zk }}>
-        <Header countLabel={countLabel} sound={asmr.sound} onToggleSound={asmr.toggleSound} />
-      </div>
-
-      <div style={{ display: 'flex', gap: '24px', flexGrow: 1, minHeight: 0 }}>
-        <div style={{ zoom: listZ, flexShrink: 0 }}>
-          <ObjectList current={cur} onPick={pickObject} />
-        </div>
-        <Stage
-          obj={obj}
-          fit={fit}
-          list={list}
-          size={SIZE}
-          sel={sel}
-          dragging={dragging}
-          rotating={rotating}
-          stickerHandlers={stickerHandlers}
-          ink={ink}
-          photo={photo}
-          onPickPhoto={pickPhoto}
-          onDeselect={() => { if (sel) { setSel(null); } }}
-        />
-        <aside aria-label="Sticker packs" style={{ zoom: asideZ, width: asideBaseW + 'px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <EnvelopeGrid cols={packCols} onOpen={openPack} />
-          <EditBar sel={selInfo} act={editActions} />
-          <ExportBar toast={toast} onExport={exportImg} />
-        </aside>
-      </div>
-
+  const sheetVariant = layout === 'desktop' ? 'desktop' : (layout === 'tablet' ? 'tablet' : 'phone');
+  // Wider phones (Android, ~412 px) follow the Android board: a slightly larger title and sheet stickers.
+  const widePhone = layout === 'phone' && boardW >= 405;
+  const overlays = (
+    <>
       {sheetOpen && (
         <StickerSheet
+          variant={sheetVariant}
+          pickZoom={layout === 'phone' ? (widePhone ? 0.8 : 0.74) : 1}
           pack={openPk}
           theme={THEMES[openPk.id]}
           closing={sheetClosing}
@@ -315,10 +367,74 @@ export default function App() {
           gy={ghost.y}
           size={SIZE}
           objLower={objLower}
+          touch={layout !== 'desktop'}
           onMove={(e) => setGhost(rootPos(e, scale))}
           onDrop={carryDrop}
         />
       )}
+    </>
+  );
+  const stageProps = {
+    obj: obj,
+    list: list,
+    size: SIZE,
+    sel: sel,
+    dragging: dragging,
+    rotating: rotating,
+    resizing: resizing,
+    stickerHandlers: stickerHandlers,
+    ink: ink,
+    photo: photo,
+    onPickPhoto: pickPhoto,
+    onDeselect: () => { if (sel) { setSel(null); } },
+  };
+
+  if (layout !== 'desktop') {
+    // Tablet (iPad board) and phone (iPhone / Android boards): the page fills the screen at real size.
+    const phone = layout === 'phone';
+    const pad = phone ? (widePhone ? [26, 16, 22] : [22, 14, 26]) : [34, 32, 30];
+    // Margins the object keeps inside the mat, taken from each board's fit rule.
+    const room = phone ? (widePhone ? [30, 18] : [35, 17]) : [56, 60];
+    return (
+      <div data-root tabIndex={-1} onKeyDown={onKey} style={{ outline: 'none', position: 'fixed', inset: 0, height: '100dvh', overflow: 'hidden', boxSizing: 'border-box', padding: `calc(${pad[0]}px + env(safe-area-inset-top)) max(${pad[1]}px, env(safe-area-inset-right)) calc(${pad[2]}px + env(safe-area-inset-bottom)) max(${pad[1]}px, env(safe-area-inset-left))`, background: '#f7f1e6', fontFamily: "'DM Mono', ui-monospace, monospace", color: '#3a2e24', display: 'flex', flexDirection: 'column', gap: phone ? '10px' : '16px' }}>
+        <Header variant={layout} titleZoom={phone ? Math.min(widePhone ? 0.53 : 0.5, Math.floor((boardW - 24) / TITLE_W * 1000) / 1000) : 0.92} countLabel={countLabel} sound={asmr.sound} onToggleSound={asmr.toggleSound} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? '10px' : '14px', flexGrow: 1, minHeight: 0 }}>
+          <ObjectList variant={layout} current={cur} onPick={pickObject} />
+          <Stage {...stageProps} room={room} touch>
+            {selItem && <EditPill act={editActions} btn={phone ? 40 : 44} />}
+          </Stage>
+          {phone
+            ? <PhoneTray act={editActions} onOpen={openPack} onExport={exportImg} toast={toast} />
+            : <TabletBar act={editActions} onOpen={openPack} onExport={exportImg} toast={toast} />}
+        </div>
+        {overlays}
+      </div>
+    );
+  }
+
+  return (
+    // Fit to window: a box the size of the scaled board, centred; the boardW × 840 board is scaled into it from the top left.
+    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#f7f1e6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ flex: 'none', width: boardW * scale + 'px', height: 840 * scale + 'px' }}>
+    <div style={{ width: boardW + 'px', height: '840px', transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+    <div data-root tabIndex={-1} onKeyDown={onKey} style={{ outline: 'none', position: 'relative', width: boardW + 'px', height: '840px', boxSizing: 'border-box', padding: `${48 - 24 * t}px 56px ${48 - 12 * t}px`, background: '#f7f1e6', fontFamily: "'DM Mono', ui-monospace, monospace", color: '#3a2e24', display: 'flex', flexDirection: 'column', gap: '28px' }}>
+      <div style={{ zoom: zk }}>
+        <Header countLabel={countLabel} sound={asmr.sound} onToggleSound={asmr.toggleSound} />
+      </div>
+
+      <div style={{ display: 'flex', gap: '24px', flexGrow: 1, minHeight: 0 }}>
+        <div style={{ zoom: listZ, flexShrink: 0 }}>
+          <ObjectList current={cur} onPick={pickObject} />
+        </div>
+        <Stage {...stageProps} fit={fit} />
+        <aside aria-label="Sticker packs" style={{ zoom: asideZ, width: asideBaseW + 'px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <EnvelopeGrid cols={packCols} onOpen={openPack} />
+          <EditBar sel={selInfo} act={editActions} />
+          <ExportBar toast={toast} onExport={exportImg} />
+        </aside>
+      </div>
+
+      {overlays}
     </div>
     </div>
     </div>

@@ -1,6 +1,10 @@
 // Status toast plus the png / jpg / share buttons.
-const DownIcon = () => (
+export const DownIcon = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+);
+
+export const ShareIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"></path><path d="M12 3v12"></path><path d="M7 8l5-5 5 5"></path></svg>
 );
 
 const btn = { flex: 1, justifyContent: 'center', padding: 0 };
@@ -14,7 +18,7 @@ export default function ExportBar({ toast, onExport }) {
       <button className="savebtn" onClick={(e) => onExport(e, 'png')} aria-label="Download as PNG" style={btn}><DownIcon />png</button>
       <button className="savebtn" onClick={(e) => onExport(e, 'jpeg')} aria-label="Download as JPG" style={btn}><DownIcon />jpg</button>
       <button className="savebtn dark" onClick={(e) => onExport(e, 'share')} style={btn}>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"></path><path d="M12 3v12"></path><path d="M7 8l5-5 5 5"></path></svg>
+        <ShareIcon />
         share
       </button>
     </div>
