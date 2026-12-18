@@ -37,6 +37,7 @@ a{color:#7a6a5a}a:hover{color:#3a2e24}
 @keyframes slidein{from{transform:translateY(40px);opacity:0}}
 .rot{position:absolute;left:50%;top:-44px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fffdf8;box-shadow:0 2px 6px rgba(40,25,15,.3),0 0 0 1.5px rgba(58,46,36,.5);display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
 .rot:active{cursor:grabbing}
+.rsz{position:absolute;width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:#fffdf8;border:1.5px solid #3a2e24;box-shadow:0 1px 4px rgba(40,25,15,.3);touch-action:none}
 .veil.closing{pointer-events:none;animation:veilout .35s ease .65s forwards}
 .veil.closing .sheetin{animation:sheetout .38s cubic-bezier(.4,0,.6,1) .62s forwards}
 @keyframes veilout{to{opacity:0}}
@@ -55,4 +56,12 @@ a{color:#7a6a5a}a:hover{color:#3a2e24}
 @keyframes eq{50%{transform:scaleY(.4)}}
 .carry{position:absolute;inset:0;z-index:60;cursor:crosshair}
 @media (prefers-reduced-motion: reduce){.bar.on{animation:none}.tl{transition:none}.ghost,.veil.closing,.veil.closing .sheetin{animation:none}.env,.sheetpick{transition:none}.env:hover,.sheetpick:hover{transform:none}.sheetin{animation:none}.glit{animation:none}.hint{animation:none}.stk,.pick{transition:none}.pick:hover{transform:none}}
-html,body{margin:0;height:100%;overflow:hidden;background:#f7f1e6}
+html,body{margin:0;height:100%;overflow:hidden;background:#f7f1e6;overscroll-behavior:none}
+/* Tablet and phone: swipeable rows, the phone tray tabs and the nudging "more packs" arrow. */
+nav::-webkit-scrollbar,.hscroll::-webkit-scrollbar{display:none}
+nav,.hscroll{scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x}
+.traytab{flex:1;height:36px;border-radius:12px;border:0;font-family:inherit;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;cursor:pointer}
+.traytab:focus-visible{outline:2px solid #3a2e24;outline-offset:2px}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+.nudge{display:inline-block;animation:nudge 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.nudge{animation:none}}

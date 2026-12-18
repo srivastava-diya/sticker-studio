@@ -18,11 +18,15 @@ export default function useHistory(init) {
     setPlaced(next);
   };
 
-  const record = () => {
-    past.current.push(ref.current);
+  // record() saves the current state as one undo step. For gestures that may end up changing
+  // nothing (a resize drag), take snapshot() first and pass it to recordFrom() at the end.
+  const snapshot = () => ref.current;
+  const recordFrom = (snap) => {
+    past.current.push(snap);
     if (past.current.length > 80) { past.current.shift(); }
     future.current = [];
   };
+  const record = () => recordFrom(ref.current);
 
   // Returns true when something changed (the caller then clears the selection).
   const undo = () => {
@@ -45,5 +49,5 @@ export default function useHistory(init) {
     return true;
   };
 
-  return { placed, setPlaced, update, record, undo, redo };
+  return { placed, setPlaced, update, record, snapshot, recordFrom, undo, redo };
 }
