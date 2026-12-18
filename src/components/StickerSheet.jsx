@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { DEFS } from '../data/packs.js';
 import { peelView } from '../hooks/usePeel.js';
 
@@ -5,15 +6,57 @@ const FINISHES = ['matte', 'glitter'];
 
 // The open sticker sheet over a blurred background. Each sticker can be peeled by dragging any
 // edge or corner: the lifted part folds back showing the cream backing, with its own shadow.
-export default function StickerSheet({ pack, theme, closing, peeledK, finish, onFinish, objLower, peel, peelApi, onClose }) {
+// variant: desktop (1080 px, 6 columns), tablet (764 px, 5 columns) or phone (bottom sheet with a
+// grab handle, 3 columns, peel boxes zoomed by pickZoom; the peel maths measure the real box size).
+const LOOK = {
+  desktop: { dialog: { width: '1080px', maxHeight: '780px', padding: '28px 34px 30px', borderRadius: '22px' }, title: 40, cols: 6, gap: '12px 10px' },
+  tablet: { dialog: { width: '764px', maxHeight: 'min(1060px, calc(100% - 48px))', padding: '26px 28px 28px', borderRadius: '24px' }, title: 36, cols: 5, gap: '12px 10px' },
+  phone: { dialog: { width: '100%', height: '88%', padding: '10px 14px calc(18px + env(safe-area-inset-bottom))', borderRadius: '26px 26px 0 0' }, title: 28, cols: 3, gap: '6px 4px' },
+};
+
+export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, theme, closing, peeledK, finish, onFinish, objLower, peel, peelApi, onClose }) {
   const fg = (pack.id === 'y2k' || theme.dark) ? '#eef0f8' : (pack.id === 'baddie' ? '#2a1a1e' : theme.fg);
   const glitter = finish === 'glitter';
+  const look = LOOK[variant];
+  const touch = variant !== 'desktop';
+  // On touch screens a drag that starts on a sticker always peels (any direction). A sheet too
+  // long to fit scrolls from the gaps between stickers (natively), the scrollbar, or the header and
+  // other bare parts of the sheet (scrolled here, since the sheet itself blocks native panning).
+  const scroller = useRef(null);
+  const dialog = useRef(null);
+  const drag = useRef(null);
+  const startScroll = (e) => {
+    if (!touch || e.pointerType === 'mouse' || !scroller.current) { return; }
+    drag.current = { id: e.pointerId, y: e.clientY, top: scroller.current.scrollTop };
+    if (dialog.current && dialog.current.setPointerCapture) { dialog.current.setPointerCapture(e.pointerId); }
+  };
+  const onSheetDown = (e) => {
+    if (e.target.closest('button, .sheetscroll')) { return; }
+    startScroll(e);
+  };
+  // Touch adjustment can hand a touch in a gap to the nearest sticker: only a touch inside the
+  // sticker's own box peels.
+  const onPickDown = (e, k) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (touch && e.pointerType !== 'mouse' && !inside) { e.preventDefault(); startScroll(e); return; }
+    peelApi.down(e, k);
+  };
+  const onSheetMove = (e) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) { return; }
+    scroller.current.scrollTop = d.top - (e.clientY - d.y);
+  };
+  const onSheetUp = (e) => {
+    if (drag.current && drag.current.id === e.pointerId) { drag.current = null; }
+  };
   return (
-    <div className={closing ? 'veil closing' : 'veil'} style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'rgba(247,241,230,.45)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div className={closing ? 'veil closing' : 'veil'} style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'rgba(247,241,230,.45)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: variant === 'phone' ? 'flex-end' : 'center', justifyContent: 'center' }}>
       <button aria-label="Close sticker sheet" onClick={onClose} style={{ position: 'absolute', inset: 0, border: 0, background: 'transparent', cursor: 'default' }}></button>
-      <div role="dialog" aria-label={theme.title + ' sticker sheet'} className="sheetin" style={{ position: 'relative', width: '1080px', maxHeight: '780px', boxSizing: 'border-box', padding: '28px 34px 30px', borderRadius: '22px', background: theme.paper, boxShadow: '0 30px 60px rgba(60,40,20,.28), 0 2px 0 rgba(255,255,255,.6) inset', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div role="dialog" aria-label={theme.title + ' sticker sheet'} ref={dialog} className="sheetin" onPointerDown={onSheetDown} onPointerMove={onSheetMove} onPointerUp={onSheetUp} onPointerCancel={onSheetUp} style={Object.assign({ position: 'relative', boxSizing: 'border-box', background: theme.paper, boxShadow: '0 30px 60px rgba(60,40,20,.28), 0 2px 0 rgba(255,255,255,.6) inset', display: 'flex', flexDirection: 'column', gap: '16px', touchAction: touch ? 'none' : undefined }, look.dialog)}>
+        {variant === 'phone' && <span aria-hidden="true" style={{ alignSelf: 'center', flexShrink: 0, width: '42px', height: '5px', marginBottom: '-4px', borderRadius: '3px', background: 'currentColor', opacity: 0.25 }}></span>}
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <h2 style={{ margin: 0, fontFamily: theme.font, fontWeight: 400, fontSize: '40px', lineHeight: 1.2, color: fg }}>{theme.title}</h2>
+          <h2 style={{ margin: 0, fontFamily: theme.font, fontWeight: 400, fontSize: look.title + 'px', lineHeight: 1.2, color: fg }}>{theme.title}</h2>
           <span style={{ fontSize: '11px', letterSpacing: '1px', color: fg, opacity: 0.7 }}>{pack.kinds.length + ' stickers'}</span>
           <div role="group" aria-label="Sticker finish" style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
             {FINISHES.map((fn) => {
@@ -27,9 +70,11 @@ export default function StickerSheet({ pack, theme, closing, peeledK, finish, on
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
           </button>
         </div>
-        <p style={{ margin: 0, fontSize: '11px', letterSpacing: '.6px', color: fg, opacity: 0.75 }}>tap to peel, or grab any edge or corner and pull it off like a real sticker · then stick it on the {objLower}</p>
-        <div className="sheetscroll" style={{ overflowY: 'auto', margin: '0 -8px', padding: '0 8px 4px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: '12px 10px' }}>
+        <p style={{ margin: 0, fontSize: '11px', letterSpacing: '.6px', color: fg, opacity: 0.75 }}>{touch
+          ? 'tap to peel, or drag any edge or corner to pull it off like a real sticker · then tap the ' + objLower + ' to stick it'
+          : 'tap to peel, or grab any edge or corner and pull it off like a real sticker · then stick it on the ' + objLower}</p>
+        <div ref={scroller} className="sheetscroll" style={{ overflowY: 'auto', margin: '0 -8px', padding: '0 8px 4px', flex: touch ? '1 1 auto' : undefined, minHeight: touch ? 0 : undefined, overscrollBehavior: 'contain', touchAction: touch ? 'pan-y' : undefined }}>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${look.cols}, minmax(0, 1fr))`, gap: look.gap }}>
             {pack.kinds.map((k) => {
               const d = DEFS[k];
               const mask = 'url(' + d.src + ')';
@@ -37,7 +82,7 @@ export default function StickerSheet({ pack, theme, closing, peeledK, finish, on
               const v = peelView(peel, k);
               const stuck = Math.round((184 - v.xf) * 10) / 10;
               return (
-                <button key={k} className="sheetpick" onClick={(e) => peelApi.key(e, k)} onPointerDown={(e) => peelApi.down(e, k)} onPointerMove={(e) => peelApi.move(e, k)} onPointerUp={(e) => peelApi.up(e, k)} onPointerCancel={(e) => peelApi.up(e, k)} aria-label={'Peel the ' + d.name.toLowerCase() + ' sticker'} style={{ color: fg, touchAction: 'none' }}>
+                <button key={k} className="sheetpick" onClick={(e) => peelApi.key(e, k)} onPointerDown={(e) => onPickDown(e, k)} onPointerMove={(e) => peelApi.move(e, k)} onPointerUp={(e) => peelApi.up(e, k)} onPointerCancel={(e) => peelApi.up(e, k)} aria-label={'Peel the ' + d.name.toLowerCase() + ' sticker'} style={{ color: fg, touchAction: 'none', zoom: pickZoom }}>
                   <span className="pbox" style={{ position: 'relative', display: 'block', width: '130px', height: '130px' }}>
                     {!isPeel && (
                       <>
@@ -69,13 +114,13 @@ export default function StickerSheet({ pack, theme, closing, peeledK, finish, on
 }
 
 // The peeled sticker following the cursor until it is stuck on the object (or put back).
-export function CarriedSticker({ kind, glitter, gx, gy, size, objLower, onMove, onDrop }) {
+export function CarriedSticker({ kind, glitter, gx, gy, size, objLower, touch, onMove, onDrop }) {
   const d = DEFS[kind];
   const mask = 'url(' + d.src + ')';
   const gsz = Math.round(size * 1.15);
   return (
     <div className="carry" onPointerMove={onMove} onClick={onDrop} aria-label="Click on the object to stick your sticker" role="button">
-      <div style={{ position: 'absolute', top: '18px', left: '50%', transform: 'translateX(-50%)', background: '#3a2e24', color: '#fffdf8', fontSize: '11px', letterSpacing: '1px', padding: '9px 16px', borderRadius: '20px', boxShadow: '0 6px 16px rgba(0,0,0,.2)', pointerEvents: 'none' }}>click on the {objLower} to stick it · click outside to put it back</div>
+      <div style={{ position: 'absolute', top: '18px', left: '50%', transform: 'translateX(-50%)', background: '#3a2e24', color: '#fffdf8', fontSize: '11px', letterSpacing: '1px', padding: '9px 16px', borderRadius: '20px', boxShadow: '0 6px 16px rgba(0,0,0,.2)', pointerEvents: 'none' }}>{touch ? 'tap the ' + objLower + ' to stick it · tap outside to put it back' : 'click on the ' + objLower + ' to stick it · click outside to put it back'}</div>
       <div className="ghost" style={{ position: 'absolute', left: gx + 'px', top: gy + 'px', width: gsz + 'px', height: gsz + 'px', transform: 'translate(-50%,-50%) rotate(-8deg)', pointerEvents: 'none', filter: 'drop-shadow(0 0.6px 0 rgba(60,40,20,.22)) drop-shadow(0 16px 14px rgba(40,25,15,.35))' }}>
         <img src={d.src} alt="" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />
         {glitter && <span className="glit" style={{ WebkitMaskImage: mask, maskImage: mask }}></span>}
