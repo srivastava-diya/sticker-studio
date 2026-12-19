@@ -7,6 +7,7 @@ import EditBar from './components/EditBar.jsx';
 import ExportBar from './components/ExportBar.jsx';
 import { EditPill, PhoneTray, TabletBar } from './components/MobileBars.jsx';
 import StickerSheet, { CarriedSticker } from './components/StickerSheet.jsx';
+import { counters, loadSaved, photoToDataUrl, useAutosave } from './hooks/useSaved.js';
 import useHistory from './hooks/useHistory.js';
 import useAsmr from './hooks/useAsmr.js';
 import usePeel, { rootPos } from './hooks/usePeel.js';
@@ -24,16 +25,18 @@ const MAX_S = 2.2;
 const clampS = (v) => Math.max(MIN_S, Math.min(MAX_S, v));
 
 export default function App() {
-  const { placed, setPlaced, update, record: recordNow, snapshot, recordFrom, undo, redo } = useHistory(seed);
-  const [cur, setCur] = useState('journal');
+  // What you had last time in this browser (read once), or null.
+  const [saved] = useState(loadSaved);
+  const { placed, setPlaced, update, record: recordNow, snapshot, recordFrom, undo, redo } = useHistory(() => (saved ? { ...seed(), ...saved.placed } : seed()));
+  const [cur, setCur] = useState((saved && saved.cur) || 'journal');
   const [dragging, setDragging] = useState(null);
   const [rotating, setRotating] = useState(null);
   const [resizing, setResizing] = useState(null);
-  const [texts, setTexts] = useState(emptyTexts);
+  const [texts, setTexts] = useState(() => ({ ...emptyTexts(), ...(saved ? saved.texts : {}) }));
   const [writing, setWriting] = useState(false);
-  const [photo, setPhoto] = useState(null);
-  const [pack, setPack] = useState('pink');
-  const [finish, setFinish] = useState('matte');
+  const [photo, setPhoto] = useState((saved && saved.photo) || null);
+  const [pack, setPack] = useState((saved && saved.pack) || 'pink');
+  const [finish, setFinish] = useState((saved && saved.finish) || 'matte');
   const [sel, setSel] = useState(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetClosing, setSheetClosing] = useState(false);
@@ -48,13 +51,14 @@ export default function App() {
   const rszDrag = useRef(null);
   const rszFrame = useRef(null);
   const wheelRsz = useRef(null);
-  const z = useRef(10);
-  const uid = useRef(100);
+  const [start] = useState(() => counters(placed, 100, 10));
+  const z = useRef(start.z);
+  const uid = useRef(start.uid);
   const closeT = useRef(null);
   const toastT = useRef(null);
-  const photoUrl = useRef(null);
 
-  const asmr = useAsmr();
+  const asmr = useAsmr(saved ? saved.sound : null);
+  useAutosave({ placed, cur, texts, pack, finish, photo, sound: asmr.sound });
   const { layout, scale, width: boardW } = useScale();
 
   const say = (msg) => {
@@ -319,10 +323,9 @@ export default function App() {
   const pickPhoto = (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) { return; }
-    if (photoUrl.current) { URL.revokeObjectURL(photoUrl.current); }
-    photoUrl.current = URL.createObjectURL(f);
-    setPhoto(photoUrl.current);
     e.target.value = '';
+    // Kept as a smaller JPEG so it can be saved with the rest of your work.
+    photoToDataUrl(f).then(setPhoto).catch(() => say('couldn\'t open that photo'));
   };
 
   const ink = {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // ASMR sounds, synthesised with Web Audio. The methods below are copied from the original
 // component unchanged; they live on one engine object so `this.` still refers to the same state.
@@ -61,7 +61,24 @@ function createEngine() {
         const comp = c.createDynamicsCompressor();
         comp.threshold.value = -20;
         comp.ratio.value = 3;
-        lp.connect(comp); comp.connect(c.destination);
+        lp.connect(comp);
+        // The sounds are very faint on their own (peaks around -27 dB), so they get +26 dB, with a
+        // limiter so nothing distorts.
+        const boost = c.createGain();
+        boost.gain.value = 20;
+        const limit = c.createDynamicsCompressor();
+        limit.threshold.value = -3;
+        limit.knee.value = 0;
+        limit.ratio.value = 20;
+        limit.attack.value = 0.001;
+        limit.release.value = 0.08;
+        // A soft clipper last: rounds off the odd click too quick for the limiter, so nothing ever
+        // goes past full scale (it leaves normal levels untouched).
+        const soft = c.createWaveShaper();
+        const curve = new Float32Array(2049);
+        for (let i = 0; i < curve.length; i++) { const x = (i / 1024) - 1; curve[i] = Math.abs(x) < 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((Math.abs(x) - 0.7) / 0.28)); }
+        soft.curve = curve;
+        comp.connect(boost); boost.connect(limit); limit.connect(soft); soft.connect(c.destination);
         this.bus = lp;
       }
       return this.bus;
@@ -71,8 +88,13 @@ function createEngine() {
       const c = this.ac();
       if (!c) { return; }
       this.peelStop();
-      this.grainRate = 6;
-      this.grainNext = c.currentTime;
+      // An instant little "tack" as the edge lifts, so the sound starts the moment you grab.
+      const t0 = c.currentTime;
+      for (let i = 0; i < 4; i++) {
+        this.grain(t0 + i * 0.008 + Math.random() * 0.004, 0.07 + Math.random() * 0.04, 1600 + Math.random() * 2000, 4 + Math.random() * 3, 0.006 + Math.random() * 0.01);
+      }
+      this.grainRate = 16;
+      this.grainNext = t0 + 0.03;
       this.grainTimer = setInterval(() => {
         const cc = this.actx;
         if (!cc) { return; }
@@ -92,7 +114,7 @@ function createEngine() {
 
     peelLevel(x) {
       const v = Math.max(0, Math.min(1, x));
-      this.grainRate = 6 + v * v * 130;
+      this.grainRate = 16 + v * v * 120;
     },
 
     peelStop() {
@@ -116,6 +138,9 @@ function createEngine() {
       const t = c.currentTime;
       this.grain(t, 0.22, 240, 0.9, 0.07);
       this.grain(t + 0.004, 0.08, 900, 1.2, 0.04);
+      // Small speakers (phones, laptops) can't play the low thump, so add a crisp tap they can.
+      this.grain(t + 0.002, 0.16, 1900, 1.6, 0.025);
+      this.grain(t + 0.006, 0.09, 3200, 2, 0.015);
       for (let i = 0; i < 5; i++) {
         const tt = t + 0.06 + i * 0.028 + Math.random() * 0.012;
         this.grain(tt, 0.025 + Math.random() * 0.02, 1300 + Math.random() * 1200, 3, 0.01 + Math.random() * 0.01);
@@ -124,11 +149,27 @@ function createEngine() {
   };
 }
 
-export default function useAsmr() {
-  const [sound, setSound] = useState(true);
+// initialSound: the saved asmr switch (true / false), or null for the default (on).
+export default function useAsmr(initialSound = null) {
+  const [sound, setSound] = useState(initialSound !== false);
   const engine = useRef(null);
-  if (!engine.current) { engine.current = createEngine(); }
+  if (!engine.current) { engine.current = createEngine(); engine.current.state.sound = initialSound !== false; }
   const e = engine.current;
+
+  // Phones take a moment to switch audio on, so start it on your first tap anywhere: by the time
+  // you peel a sticker the sound plays straight away. Android only allows it when a finger lifts
+  // (not when it lands), so keep trying on every kind of tap until the audio is running.
+  useEffect(() => {
+    const kinds = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+    const stop = () => kinds.forEach((k) => window.removeEventListener(k, warm, true));
+    function warm() {
+      const c = e.ac();
+      if (c && c.state === 'running') { stop(); }
+      else if (c && c.resume) { c.resume().then(() => { if (c.state === 'running') { stop(); } }).catch(() => {}); }
+    }
+    kinds.forEach((k) => window.addEventListener(k, warm, true));
+    return stop;
+  }, []);
 
   const toggleSound = () => {
     const on = e.state.sound === false;
