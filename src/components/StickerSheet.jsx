@@ -19,6 +19,7 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
   const glitter = finish === 'glitter';
   const look = LOOK[variant];
   const touch = variant !== 'desktop';
+  const phoneLook = variant === 'phone';
   // Touch screens. A sheet that fits never scrolls, so any drag on a sticker peels it. On a sheet
   // too long to fit, the middle of each sticker lets the browser scroll natively (touch-action
   // pan-y; it sends pointercancel when it takes over) and only a sideways drag peels; the top and
@@ -105,30 +106,55 @@ export default function StickerSheet({ variant = 'desktop', pickZoom = 1, pack, 
     };
     fling.current = requestAnimationFrame(step);
   };
+  // Header pieces, shared by the phone (two rows) and tablet / desktop (one row) headers.
+  const countLabel = <span style={{ fontSize: '11px', letterSpacing: '1px', color: fg, opacity: 0.7, whiteSpace: phoneLook ? 'nowrap' : undefined }}>{pack.kinds.length + ' stickers'}</span>;
+  const finishGroup = (
+    <div role="group" aria-label="Sticker finish" style={phoneLook ? { display: 'flex', justifyContent: 'flex-start', gap: '6px', flexShrink: 0 } : { marginLeft: 'auto', display: 'flex', gap: '6px' }}>
+      {FINISHES.map((fn) => {
+        const on = fn === finish;
+        return (
+          <button key={fn} className="mini" onClick={() => onFinish(fn)} aria-pressed={on ? 'true' : 'false'} style={{ padding: '0 12px', background: on ? '#3a2e24' : 'rgba(255,255,255,.7)', color: on ? '#fffdf8' : '#3a2e24', flexShrink: phoneLook ? 0 : undefined }}>{fn}</button>
+        );
+      })}
+    </div>
+  );
+  const closeButton = (
+    <button className="closex" onClick={onClose} aria-label="Close sticker sheet" style={{ flexShrink: phoneLook ? 0 : undefined, width: '36px', height: '36px', borderRadius: '50%', border: 0, background: 'rgba(255,255,255,.75)', color: '#3a2e24', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+    </button>
+  );
   return (
     <div className={closing ? 'veil closing' : 'veil'} style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'rgba(247,241,230,.45)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: variant === 'phone' ? 'flex-end' : 'center', justifyContent: 'center' }}>
       <button aria-label="Close sticker sheet" onClick={onClose} style={{ position: 'absolute', inset: 0, border: 0, background: 'transparent', cursor: 'default' }}></button>
       <div role="dialog" aria-label={theme.title + ' sticker sheet'} ref={dialog} className="sheetin" onPointerDown={onSheetDown} onPointerMove={onSheetMove} onPointerUp={onSheetUp} onPointerCancel={onSheetUp} style={Object.assign({ position: 'relative', boxSizing: 'border-box', background: theme.paper, boxShadow: '0 30px 60px rgba(60,40,20,.28), 0 2px 0 rgba(255,255,255,.6) inset', display: 'flex', flexDirection: 'column', gap: '16px', touchAction: touch ? 'none' : undefined }, look.dialog)}>
         {variant === 'phone' && <span aria-hidden="true" style={{ alignSelf: 'center', flexShrink: 0, width: '42px', height: '5px', marginBottom: '-4px', borderRadius: '3px', background: 'currentColor', opacity: 0.25 }}></span>}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <h2 style={{ margin: 0, fontFamily: theme.font, fontWeight: 400, fontSize: look.title + 'px', lineHeight: 1.2, color: fg }}>{theme.title}</h2>
-          <span style={{ fontSize: '11px', letterSpacing: '1px', color: fg, opacity: 0.7 }}>{pack.kinds.length + ' stickers'}</span>
-          <div role="group" aria-label="Sticker finish" style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
-            {FINISHES.map((fn) => {
-              const on = fn === finish;
-              return (
-                <button key={fn} className="mini" onClick={() => onFinish(fn)} aria-pressed={on ? 'true' : 'false'} style={{ padding: '0 12px', background: on ? '#3a2e24' : 'rgba(255,255,255,.7)', color: on ? '#fffdf8' : '#3a2e24' }}>{fn}</button>
-              );
-            })}
+        {phoneLook ? (
+          // Phones: two rows. Row 1 is the full pack name (never cut off) with the count under it and
+          // the round close button on the right; row 2 is the matte / glitter buttons. The name gets
+          // room below it so the tails of script letters (y, g, f, q) clear the count: 16 px, since the
+          // f of fairycore hangs deepest (10 px still let it reach the count's line).
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: '1 1 auto', minWidth: 0 }}>
+                <h2 style={{ margin: 0, paddingBottom: '16px', fontFamily: theme.font, fontWeight: 400, fontSize: look.title + 'px', lineHeight: 1.25, color: fg }}>{theme.title}</h2>
+                {countLabel}
+              </div>
+              {closeButton}
+            </div>
+            {finishGroup}
           </div>
-          <button className="closex" onClick={onClose} aria-label="Close sticker sheet" style={{ width: '36px', height: '36px', borderRadius: '50%', border: 0, background: 'rgba(255,255,255,.75)', color: '#3a2e24', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
-          </button>
-        </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <h2 style={{ margin: 0, fontFamily: theme.font, fontWeight: 400, fontSize: look.title + 'px', lineHeight: 1.2, color: fg }}>{theme.title}</h2>
+            {countLabel}
+            {finishGroup}
+            {closeButton}
+          </div>
+        )}
         <p style={{ margin: 0, fontSize: '11px', letterSpacing: '.6px', color: fg, opacity: 0.75 }}>{touch
           ? 'drag any edge or corner to pull it off like a real sticker · then tap the ' + objLower + ' to stick it'
           : 'tap to peel, or grab any edge or corner and pull it off like a real sticker · then stick it on the ' + objLower}</p>
-        <div ref={scroller} className="sheetscroll" style={{ overflowY: 'auto', margin: '0 -8px', padding: '0 8px 4px', flex: touch ? '1 1 auto' : undefined, minHeight: touch ? 0 : undefined, overscrollBehavior: 'contain', touchAction: touch ? 'pan-y' : undefined }}>
+        <div ref={scroller} className={phoneLook ? 'sheetscroll nobar' : 'sheetscroll'} style={{ overflowY: 'auto', margin: '0 -8px', padding: '0 8px 4px', flex: touch ? '1 1 auto' : undefined, minHeight: touch ? 0 : undefined, overscrollBehavior: 'contain', touchAction: touch ? 'pan-y' : undefined }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${look.cols}, minmax(0, 1fr))`, gap: look.gap }}>
             {pack.kinds.map((k) => {
               const d = DEFS[k];
