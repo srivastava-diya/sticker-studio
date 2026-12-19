@@ -62,17 +62,23 @@ function createEngine() {
         comp.threshold.value = -20;
         comp.ratio.value = 3;
         lp.connect(comp);
-        // The sounds are very faint on their own (peaks around -27 dB), so they get +20 dB, with a
+        // The sounds are very faint on their own (peaks around -27 dB), so they get +26 dB, with a
         // limiter so nothing distorts.
         const boost = c.createGain();
-        boost.gain.value = 10;
+        boost.gain.value = 20;
         const limit = c.createDynamicsCompressor();
         limit.threshold.value = -3;
         limit.knee.value = 0;
         limit.ratio.value = 20;
         limit.attack.value = 0.001;
         limit.release.value = 0.08;
-        comp.connect(boost); boost.connect(limit); limit.connect(c.destination);
+        // A soft clipper last: rounds off the odd click too quick for the limiter, so nothing ever
+        // goes past full scale (it leaves normal levels untouched).
+        const soft = c.createWaveShaper();
+        const curve = new Float32Array(2049);
+        for (let i = 0; i < curve.length; i++) { const x = (i / 1024) - 1; curve[i] = Math.abs(x) < 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((Math.abs(x) - 0.7) / 0.28)); }
+        soft.curve = curve;
+        comp.connect(boost); boost.connect(limit); limit.connect(soft); soft.connect(c.destination);
         this.bus = lp;
       }
       return this.bus;
