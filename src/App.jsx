@@ -13,6 +13,7 @@ import useAsmr from './hooks/useAsmr.js';
 import usePeel, { rootPos } from './hooks/usePeel.js';
 import useExport from './hooks/useExport.js';
 import useScale from './hooks/useScale.js';
+import useVisitors from './hooks/useVisitors.js';
 import { DEFS, PACKS, THEMES } from './data/packs.js';
 import { OBJECTS, seed, emptyTexts, lowerName } from './data/objects.js';
 
@@ -59,6 +60,7 @@ export default function App() {
 
   const asmr = useAsmr(saved ? saved.sound : null);
   useAutosave({ placed, cur, texts, pack, finish, photo, sound: asmr.sound });
+  const visitors = useVisitors();
   const { layout, scale, width: boardW } = useScale();
 
   const say = (msg) => {
@@ -381,6 +383,12 @@ export default function App() {
       )}
     </>
   );
+  // A small line centred in the page's bottom margin; hidden until the count arrives.
+  const visitorLine = (bottom, size) => visitors !== null && (
+    <p style={{ position: 'absolute', left: 0, right: 0, bottom: bottom, margin: 0, textAlign: 'center', fontSize: size + 'px', lineHeight: 1, letterSpacing: '1px', color: '#6b5d4f', opacity: 0.75, pointerEvents: 'none' }}>
+      {visitors.toLocaleString() + (visitors === 1 ? ' visitor' : ' visitors')}
+    </p>
+  );
   const stageProps = {
     obj: obj,
     list: list,
@@ -414,6 +422,7 @@ export default function App() {
             ? <PhoneTray act={editActions} onOpen={openPack} onExport={exportImg} toast={toast} />
             : <TabletBar act={editActions} onOpen={openPack} onExport={exportImg} toast={toast} />}
         </div>
+        {visitorLine(`calc(env(safe-area-inset-bottom) + ${Math.max(4, pad[2] / 2 - 5)}px)`, phone ? 10 : 11)}
         {overlays}
       </div>
     );
@@ -441,6 +450,7 @@ export default function App() {
         </aside>
       </div>
 
+      {visitorLine((48 - 12 * t) / 2 - 6 + 'px', 12)}
       {overlays}
     </div>
     </div>
